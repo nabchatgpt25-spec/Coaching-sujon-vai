@@ -81,16 +81,15 @@ export const LANDING_HERO = {
     bn: 'ফ্রি মডেল টেস্ট',
     en: 'Free Model Test',
   },
-  // Replace photoUrl with your real classroom or lead teacher image path/URL.
   photoPlaceholder: {
-    photoUrl: '',
+    photoUrl: '/assets/aistudio/FB_IMG_1796908961762_c27b3db0.jpg',
     badge: {
       bn: '[TEACHER / CLASSROOM PHOTO]',
       en: '[TEACHER / CLASSROOM PHOTO]',
     },
     title: {
-      bn: 'শিক্ষক বা ক্লাসরুমের ছবি এখানে যুক্ত করুন',
-      en: 'Add Teacher or Classroom Photo Here',
+      bn: 'EDUVERSE শিক্ষক ও মেন্টর পরিচিতি',
+      en: 'EDUVERSE Teacher & Mentor Portrait',
     },
     hint: {
       bn: 'landingData.ts ফাইলের photoUrl ফিল্ডে ছবির লিংক দিন',

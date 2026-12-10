@@ -185,16 +185,16 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Right Column: Teacher / Classroom Photo Placeholder */}
-            <div className="lg:col-span-5 flex items-stretch min-w-0">
+            {/* Right Column: Teacher / Classroom Photo */}
+            <div className="lg:col-span-5 flex items-center lg:items-stretch min-w-0">
               {heroHasPhoto ? (
-                <div className="w-full min-h-[240px] sm:min-h-[320px] lg:h-full overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10 bg-[#131F35]">
+                <div className="w-full aspect-[4/5] max-h-[420px] sm:aspect-[4/3] sm:max-h-[440px] lg:aspect-auto lg:h-full lg:max-h-[480px] overflow-hidden rounded-2xl border border-slate-200 dark:border-[#20B8C5]/30 bg-[#131F35] shadow-lg">
                   <img
                     src={LANDING_HERO.photoPlaceholder.photoUrl}
                     alt={pickText(LANDING_HERO.photoPlaceholder.title, language)}
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgFailed(true)}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-[50%_22%]"
                   />
                 </div>
               ) : (
