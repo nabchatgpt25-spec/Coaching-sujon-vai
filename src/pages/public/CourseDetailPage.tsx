@@ -4,11 +4,13 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
+  Clock,
   Loader2,
   Lock,
   LogIn,
   MessageCircle,
   PlayCircle,
+  Send,
   ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -29,7 +31,16 @@ function getCategoryLabel(category: string, language: 'bn' | 'en'): string {
 export function CourseDetailPage() {
   const { courseId } = useParams<{ courseId: string }>();
   const navigate = useNavigate();
-  const { user, authReady, language, courses, enrolledCourseIds, enrollmentsLoading } = useApp();
+  const {
+    user,
+    authReady,
+    language,
+    courses,
+    enrolledCourseIds,
+    enrollmentsLoading,
+    pendingRequestCourseIds,
+    requestCourseEnrollment,
+  } = useApp();
   const isBn = language === 'bn';
 
   const contextCourse = courses.find((c) => c.id === courseId) ?? null;
@@ -39,6 +50,7 @@ export function CourseDetailPage() {
   const [lessons, setLessons] = useState<FirestoreLesson[]>([]);
   const [loadingLessons, setLoadingLessons] = useState(false);
   const [selectedLessonId, setSelectedLessonId] = useState<string>('');
+  const [submittingRequest, setSubmittingRequest] = useState(false);
 
   useEffect(() => {
     if (contextCourse) {
@@ -74,7 +86,19 @@ export function CourseDetailPage() {
 
   const isStaff = user?.role === 'admin' || user?.role === 'teacher';
   const isEnrolled = Boolean(user) && Boolean(course?.id && enrolledCourseIds.includes(course.id));
+  const isPendingRequest =
+    Boolean(user) && Boolean(course?.id && pendingRequestCourseIds.includes(course.id));
   const hasAccess = isStaff || isEnrolled;
+
+  const handleRequestEnroll = async () => {
+    if (!course || submittingRequest || isPendingRequest || hasAccess) return;
+    setSubmittingRequest(true);
+    try {
+      await requestCourseEnrollment(course);
+    } finally {
+      setSubmittingRequest(false);
+    }
+  };
 
   // Only fetch lessons from Firestore when the authenticated user is enrolled or admin/teacher.
   // Firestore rules also independently enforce this at the database layer.
@@ -161,10 +185,17 @@ export function CourseDetailPage() {
         {/* Left Main Content */}
         <div className="lg:col-span-8 space-y-6 min-w-0">
           <div>
-            <p className="text-xs font-semibold text-[#176B9A] dark:text-[#20B8C5]">
-              {categoryLabel}
-              {course.batchCode ? ` · ${course.batchCode}` : ''}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-semibold text-[#176B9A] dark:text-[#20B8C5]">
+                {categoryLabel}
+                {course.batchCode ? ` · ${course.batchCode}` : ''}
+              </p>
+              {course.isDemoSample && (
+                <span className="rounded-md border border-[#F97316]/40 bg-[#F97316]/10 px-2 py-0.5 text-[11px] font-semibold text-[#F97316]">
+                  {isBn ? 'ডেমো ডেটা (Firestore)' : 'Demo Data (Firestore)'}
+                </span>
+              )}
+            </div>
             <h1 className="mt-2 text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
               {titleText}
             </h1>
@@ -291,12 +322,16 @@ export function CourseDetailPage() {
               </div>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {user
-                  ? isBn
-                    ? 'এই কোর্সের ক্লাস ভিডিও ও লেসন দেখতে হলে আপনার অ্যাকাউন্টে এনরোলমেন্ট সক্রিয় থাকতে হবে। ভর্তি নিশ্চিত করতে নিচের বাটনে ক্লিক করে যোগাযোগ করুন।'
-                    : 'Only enrolled students can view lessons and videos for this course. Contact our admission team to activate your enrollment.'
+                  ? isPendingRequest
+                    ? isBn
+                      ? 'এই কোর্সের জন্য আপনার এনরোলমেন্ট অনুরোধ পাঠানো হয়েছে এবং অ্যাডমিন অনুমোদনের অপেক্ষায় আছে। অনুমোদন সম্পন্ন হলে লেসন ও ভিডিও আনলক হবে।'
+                      : 'Your enrollment request has been submitted and is pending admin approval. Lessons and videos will unlock once approved.'
+                    : isBn
+                    ? 'এই কোর্সের ক্লাস ভিডিও ও লেসন দেখতে হলে আপনার অ্যাকাউন্টে এনরোলমেন্ট সক্রিয় থাকতে হবে। অনুরোধ পাঠাতে "এনরোল করুন" বাটনে ক্লিক করুন।'
+                    : 'Only enrolled students can view lessons and videos for this course. Click "Enroll" to submit an enrollment request for admin approval.'
                   : isBn
-                  ? 'কোর্সের লেসন ও ভিডিও শুধুমাত্র এনরোলকৃত শিক্ষার্থীদের জন্য উন্মুক্ত। ইতিমধ্যে ভর্তি হয়ে থাকলে লগইন করুন, অথবা ভর্তি হতে যোগাযোগ করুন।'
-                  : 'Lessons and videos are only accessible to enrolled students. Sign in if you are already enrolled, or contact us to enroll.'}
+                  ? 'কোর্সের লেসন ও ভিডিও শুধুমাত্র এনরোলকৃত শিক্ষার্থীদের জন্য উন্মুক্ত। ভর্তি হতে বা ক্লাস দেখতে প্রথমে লগইন করুন।'
+                  : 'Lessons and videos are only accessible to enrolled students. Please log in to enroll or open your courses.'}
               </p>
             </div>
           )}
@@ -331,7 +366,11 @@ export function CourseDetailPage() {
                 <span>{isBn ? 'অ্যাক্সেস স্ট্যাটাস' : 'Access Status'}</span>
                 <span
                   className={`font-semibold ${
-                    hasAccess ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'
+                    hasAccess
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : isPendingRequest
+                      ? 'text-[#F97316]'
+                      : 'text-amber-500'
                   }`}
                 >
                   {isStaff
@@ -342,6 +381,10 @@ export function CourseDetailPage() {
                     ? isBn
                       ? 'এনরোল করা'
                       : 'Enrolled'
+                    : isPendingRequest
+                    ? isBn
+                      ? 'অনুরোধ অপেক্ষমাণ (Pending)'
+                      : 'Request Pending'
                     : isBn
                     ? 'এনরোল করা নয়'
                     : 'Not Enrolled'}
@@ -366,26 +409,46 @@ export function CourseDetailPage() {
                       : 'Open in My Courses'}
                   </span>
                 </Link>
-              ) : (
+              ) : !user ? (
+                <Link
+                  to="/login"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white px-4 py-3 text-sm font-semibold transition-colors"
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span>{isBn ? 'ভর্তি হতে লগইন করুন' : 'Login to enroll'}</span>
+                </Link>
+              ) : isPendingRequest ? (
                 <>
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#F97316]/40 bg-[#F97316]/10 text-[#F97316] px-4 py-3 text-sm font-semibold cursor-not-allowed"
+                  >
+                    <Clock className="w-4 h-4" />
+                    <span>{isBn ? 'ভর্তির অনুরোধ অপেক্ষমাণ' : 'Enrollment Request Pending'}</span>
+                  </button>
                   <Link
                     to="/contact"
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white px-4 py-3 text-sm font-semibold transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#20B8C5] pt-1"
                   >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>{isBn ? 'ভর্তি হতে যোগাযোগ করুন' : 'Contact to enroll'}</span>
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>{isBn ? 'সাহায্যের জন্য যোগাযোগ করুন' : 'Need help? Contact admission desk'}</span>
                   </Link>
-
-                  {!user && (
-                    <Link
-                      to="/login"
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-white/15 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
-                    >
-                      <LogIn className="w-3.5 h-3.5" />
-                      <span>{isBn ? 'ইতিমধ্যে ভর্তি হলে লগইন করুন' : 'Already enrolled? Sign in'}</span>
-                    </Link>
-                  )}
                 </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={submittingRequest}
+                  onClick={() => void handleRequestEnroll()}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white px-4 py-3 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {submittingRequest ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
+                  <span>{isBn ? 'এনরোল করুন' : 'Enroll'}</span>
+                </button>
               )}
             </div>
           </div>

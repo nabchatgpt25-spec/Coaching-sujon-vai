@@ -13,6 +13,7 @@ export interface FirestoreCourse {
   price: number;
   description: string;
   isPublished: boolean;
+  isDemoSample?: boolean;
   titleBn?: string;
   descriptionBn?: string;
   batchCode?: string;
@@ -41,6 +42,22 @@ export interface FirestoreEnrollment {
   courseId: string;
   enrolledAt?: unknown;
   enrolledBy?: string;
+}
+
+export type EnrollmentRequestStatus = 'pending' | 'approved' | 'rejected';
+
+export interface FirestoreEnrollmentRequest {
+  id: string;
+  uid: string;
+  courseId: string;
+  status: EnrollmentRequestStatus;
+  requestedAt?: unknown;
+  studentName?: string;
+  studentEmail?: string;
+  studentPhone?: string;
+  courseTitle?: string;
+  reviewedAt?: unknown;
+  reviewedBy?: string;
 }
 
 export interface UserProfile {

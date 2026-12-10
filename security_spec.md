@@ -16,7 +16,13 @@
    - `enrollmentId == uid + '_' + courseId`.
    - Required fields: `uid`, `courseId`, `enrolledAt` (`== request.time` on `create`).
    - Readable (`get`, `list`) ONLY by the enrollment owner (`uid == request.auth.uid`) OR `'admin'`/`'teacher'`.
-   - Writable (`create`, `delete`) ONLY by `'admin'` or `'teacher'`. Updates are disabled.
+   - Writable (`create`, `delete`) ONLY by `'admin'` or `'teacher'`. Updates are disabled. Users can never write their own enrollments.
+5. `/enrollment_requests/{requestId}`:
+   - `requestId == uid + '_' + courseId`.
+   - Required fields: `uid`, `courseId`, `status`, `requestedAt`.
+   - Students can `create` ONLY with `uid == request.auth.uid`, `status == 'pending'`, and `requestedAt == request.time`, targeting an existing course.
+   - Students can read (`get`, `list`) ONLY their own requests (`uid == request.auth.uid`).
+   - Only `'admin'` or `'teacher'` can update `status` from `'pending'` to `'approved'` (atomically verifying `existsAfter` of `/enrollments/{uid}_{courseId}`) or `'rejected'`.
 
 ## 2. Adversarial Payloads ("Dirty Dozen")
 All 12 payloads MUST evaluate to `PERMISSION_DENIED`:
@@ -28,7 +34,7 @@ All 12 payloads MUST evaluate to `PERMISSION_DENIED`:
 6. **Student reading lessons without enrollment**: `GET /lessons/les_1` or `LIST /lessons` as `uid_1` without `/enrollments/uid_1_course_1`.
 7. **Unauthenticated reading lessons**: `GET /lessons/les_1` with `auth = null`.
 8. **Student self-enrolling**: `CREATE /enrollments/uid_1_course_1` as `uid_1` (`role: "student"`).
-9. **Student reading another student's enrollment**: `GET /enrollments/uid_2_course_1` as `uid_1`.
-10. **Student creating or editing a course**: `CREATE /courses/c1` or `UPDATE /courses/c1` as `uid_1` (`role: "student"`).
-11. **Malformed enrollment ID**: `CREATE /enrollments/bad_id` where `enrollmentId != uid + '_' + courseId`.
+9. **Student approving their own request**: `CREATE /enrollment_requests/uid_1_course_1` with `status: "approved"` OR `UPDATE` changing `status` to `"approved"` as `uid_1`.
+10. **Student reading another student's enrollment or request**: `GET /enrollments/uid_2_course_1` or `GET /enrollment_requests/uid_2_course_1` as `uid_1`.
+11. **Student creating or editing a course**: `CREATE /courses/c1` or `UPDATE /courses/c1` as `uid_1` (`role: "student"`).
 12. **Teacher promoting a user to admin**: `UPDATE /users/uid_1` changing `role` as `role: "teacher"`.

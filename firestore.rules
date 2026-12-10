@@ -93,6 +93,7 @@ service cloud.firestore {
           'price',
           'description',
           'isPublished',
+          'isDemoSample',
           'titleBn',
           'descriptionBn',
           'batchCode',
@@ -113,6 +114,7 @@ service cloud.firestore {
         data.description is string &&
         data.description.size() <= 5000 &&
         data.isPublished is bool &&
+        (!('isDemoSample' in data) || data.isDemoSample is bool) &&
         (!('titleBn' in data) || (data.titleBn is string && data.titleBn.size() <= 200)) &&
         (!('descriptionBn' in data) || (data.descriptionBn is string && data.descriptionBn.size() <= 5000)) &&
         (!('batchCode' in data) || (data.batchCode is string && data.batchCode.size() <= 40)) &&
@@ -161,6 +163,34 @@ service cloud.firestore {
         enrollmentId == data.uid + '_' + data.courseId &&
         data.enrolledAt is timestamp &&
         (!('enrolledBy' in data) || isValidId(data.enrolledBy));
+    }
+
+    // Validation Blueprint: EnrollmentRequest
+    function isValidEnrollmentRequest(data, requestId) {
+      return data.keys().hasAll(['uid', 'courseId', 'status', 'requestedAt']) &&
+        data.keys().hasOnly([
+          'uid',
+          'courseId',
+          'status',
+          'requestedAt',
+          'studentName',
+          'studentEmail',
+          'studentPhone',
+          'courseTitle',
+          'reviewedAt',
+          'reviewedBy'
+        ]) &&
+        isValidId(data.uid) &&
+        isValidId(data.courseId) &&
+        requestId == data.uid + '_' + data.courseId &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.requestedAt is timestamp &&
+        (!('studentName' in data) || (data.studentName is string && data.studentName.size() <= 120)) &&
+        (!('studentEmail' in data) || (data.studentEmail is string && data.studentEmail.size() <= 160)) &&
+        (!('studentPhone' in data) || (data.studentPhone is string && data.studentPhone.size() <= 30)) &&
+        (!('courseTitle' in data) || (data.courseTitle is string && data.courseTitle.size() <= 200)) &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp) &&
+        (!('reviewedBy' in data) || isValidId(data.reviewedBy));
     }
 
     // /users/{userId}
@@ -228,7 +258,7 @@ service cloud.firestore {
 
     // /lessons/{lessonId}
     match /lessons/{lessonId} {
-      // Readable ONLY if enrolled in course OR admin/teacher
+      // Readable ONLY if matching enrollment doc exists OR admin/teacher
       allow get: if isValidId(lessonId) &&
         isSignedIn() &&
         (isEnrolledInCourse(existing().courseId) || isAdminOrTeacher());
@@ -250,14 +280,14 @@ service cloud.firestore {
 
     // /enrollments/{enrollmentId}
     match /enrollments/{enrollmentId} {
-      // Readable by the student owner OR admin/teacher
+      // Readable ONLY by the student owner OR admin/teacher
       allow get: if isValidId(enrollmentId) &&
         isSignedIn() &&
         (existing().uid == request.auth.uid || isAdminOrTeacher());
       allow list: if isSignedIn() &&
         (existing().uid == request.auth.uid || isAdminOrTeacher());
 
-      // Writable ONLY by admin/teacher
+      // Writable ONLY by admin/teacher — users can never write their own enrollments
       allow create: if isValidId(enrollmentId) &&
         isValidEnrollment(incoming(), enrollmentId) &&
         isAdminOrTeacher() &&
@@ -267,6 +297,42 @@ service cloud.firestore {
 
       allow update: if false;
       allow delete: if isValidId(enrollmentId) && isAdminOrTeacher();
+    }
+
+    // /enrollment_requests/{requestId}
+    match /enrollment_requests/{requestId} {
+      allow get: if isValidId(requestId) &&
+        isSignedIn() &&
+        (existing().uid == request.auth.uid || isAdminOrTeacher());
+      allow list: if isSignedIn() &&
+        (existing().uid == request.auth.uid || isAdminOrTeacher());
+
+      // Signed-in users may submit a pending request for themselves only (no access granted)
+      allow create: if isValidId(requestId) &&
+        isSignedIn() &&
+        isValidEnrollmentRequest(incoming(), requestId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().requestedAt == request.time &&
+        exists(/databases/$(database)/documents/courses/$(incoming().courseId));
+
+      // Only admin/teacher can approve (atomically with enrollment doc) or reject
+      allow update: if isValidId(requestId) &&
+        isAdminOrTeacher() &&
+        isValidEnrollmentRequest(incoming(), requestId) &&
+        incoming().uid == existing().uid &&
+        incoming().courseId == existing().courseId &&
+        incoming().requestedAt == existing().requestedAt &&
+        existing().status == 'pending' &&
+        incoming().status in ['approved', 'rejected'] &&
+        (
+          incoming().status != 'approved' ||
+          existsAfter(/databases/$(database)/documents/enrollments/$(existing().uid + '_' + existing().courseId))
+        );
+
+      allow delete: if isValidId(requestId) &&
+        isSignedIn() &&
+        ((existing().uid == request.auth.uid && existing().status == 'pending') || isAdminOrTeacher());
     }
   }
 }

@@ -1,5 +1,7 @@
 import React from 'react';
+import { Navigate } from 'react-router-dom';
 import { ExternalLink, PlayCircle, VideoOff } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
 import { LanguageCode } from '../../types/eduverse';
 
 function toEmbedUrl(rawUrl: string): { kind: 'iframe' | 'video' | 'link' | 'empty'; src: string } {
@@ -63,7 +65,21 @@ export function LessonVideoPlayer({
   videoUrl: string;
   language: LanguageCode;
 }) {
+  const { authReady, user } = useApp();
   const isBn = language === 'bn';
+
+  if (authReady && !user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!authReady) {
+    return (
+      <div className="aspect-video w-full bg-[#0B1120] flex items-center justify-center text-xs text-slate-400">
+        {isBn ? 'অ্যাক্সেস যাচাই হচ্ছে...' : 'Checking access...'}
+      </div>
+    );
+  }
+
   const resolved = toEmbedUrl(videoUrl);
 
   if (resolved.kind === 'iframe') {

@@ -99,7 +99,7 @@ export const UI_COPY: Record<
     community: 'Community',
     teacherHub: 'Teacher Workspace',
     adminCenter: 'Admin Center',
-    demoBanner: 'Demo Workspace · Interactive Phase 1 Preview Data',
+    demoBanner: 'EDUVERSE Student & Faculty Portal',
   },
   bn: {
     navHome: 'হোম',
@@ -135,7 +135,7 @@ export const UI_COPY: Record<
     community: 'শিক্ষার্থী কমিউনিটি',
     teacherHub: 'টিচার ওয়ার্কস্পেস',
     adminCenter: 'অ্যাডমিন কন্ট্রোল',
-    demoBanner: 'ডেমো ওয়ার্কস্পেস · ফেজ ১ প্রিভিউ ডেটা',
+    demoBanner: 'EDUVERSE শিক্ষার্থী ও শিক্ষক পোর্টাল',
   },
 };
 

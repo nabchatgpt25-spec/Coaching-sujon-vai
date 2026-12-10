@@ -340,8 +340,15 @@ export function CoursesPage() {
                   >
                     <div>
                       <div className="p-5 bg-gradient-to-br from-[#0F2744] to-[#176B9A] text-white">
-                        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
-                          <span className="rounded-md bg-white/15 px-2.5 py-0.5">{categoryLabel}</span>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-md bg-white/15 px-2.5 py-0.5">{categoryLabel}</span>
+                            {course.isDemoSample && (
+                              <span className="rounded-md bg-[#F97316]/25 text-[#FED7AA] px-2 py-0.5">
+                                {isBn ? 'ডেমো (Firestore)' : 'Demo (Firestore)'}
+                              </span>
+                            )}
+                          </div>
                           {isEnrolled ? (
                             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/20 text-emerald-200 px-2 py-0.5">
                               <CheckCircle2 className="w-3 h-3" />
@@ -410,6 +417,11 @@ export function CoursesPage() {
                           <span className="font-semibold text-[#176B9A] dark:text-[#20B8C5]">
                             {categoryLabel}
                           </span>
+                          {course.isDemoSample && (
+                            <span className="rounded bg-[#F97316]/15 text-[#F97316] px-2 py-0.5 text-[11px] font-semibold">
+                              {isBn ? 'ডেমো (Firestore)' : 'Demo (Firestore)'}
+                            </span>
+                          )}
                           {isEnrolled && (
                             <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
                               <CheckCircle2 className="w-3.5 h-3.5" />

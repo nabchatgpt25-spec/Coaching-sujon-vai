@@ -14,7 +14,12 @@ import {
 } from 'firebase/firestore';
 import { FirestoreUserRecord } from '../context/AppContext';
 import { OperationType, db, handleFirestoreError } from '../firebase';
-import { FirestoreCourse, FirestoreEnrollment, FirestoreLesson } from '../types/eduverse';
+import {
+  FirestoreCourse,
+  FirestoreEnrollment,
+  FirestoreEnrollmentRequest,
+  FirestoreLesson,
+} from '../types/eduverse';
 
 function toCleanId(raw: string): string {
   return raw
@@ -33,6 +38,7 @@ function mapCourseDoc(id: string, data: Record<string, unknown>): FirestoreCours
     price: typeof data.price === 'number' && !Number.isNaN(data.price) ? data.price : 0,
     description: typeof data.description === 'string' ? data.description : '',
     isPublished: Boolean(data.isPublished),
+    isDemoSample: Boolean(data.isDemoSample),
     titleBn: typeof data.titleBn === 'string' ? data.titleBn : undefined,
     descriptionBn: typeof data.descriptionBn === 'string' ? data.descriptionBn : undefined,
     batchCode: typeof data.batchCode === 'string' ? data.batchCode : undefined,
@@ -119,6 +125,7 @@ export async function saveCourseToFirestore(
     price: number;
     description: string;
     isPublished: boolean;
+    isDemoSample?: boolean;
     titleBn?: string;
     descriptionBn?: string;
     batchCode?: string;
@@ -142,6 +149,7 @@ export async function saveCourseToFirestore(
     updatedAt: serverTimestamp(),
   };
 
+  if (typeof input.isDemoSample === 'boolean') payload.isDemoSample = input.isDemoSample;
   if (input.titleBn?.trim()) payload.titleBn = input.titleBn.trim().slice(0, 200);
   if (input.descriptionBn?.trim()) payload.descriptionBn = input.descriptionBn.trim().slice(0, 5000);
   if (input.batchCode?.trim()) payload.batchCode = input.batchCode.trim().slice(0, 40);
@@ -307,63 +315,164 @@ export async function unenrollStudentFromCourse(studentUid: string, courseId: st
   }
 }
 
+export async function createEnrollmentRequest(input: {
+  uid: string;
+  courseId: string;
+  studentName?: string;
+  studentEmail?: string;
+  studentPhone?: string;
+  courseTitle?: string;
+}): Promise<void> {
+  const requestId = `${input.uid}_${input.courseId}`;
+  const path = `enrollment_requests/${requestId}`;
+  const payload: Record<string, unknown> = {
+    uid: input.uid,
+    courseId: input.courseId,
+    status: 'pending',
+    requestedAt: serverTimestamp(),
+  };
+
+  if (input.studentName?.trim()) payload.studentName = input.studentName.trim().slice(0, 120);
+  if (input.studentEmail?.trim()) payload.studentEmail = input.studentEmail.trim().slice(0, 160);
+  if (input.studentPhone?.trim()) payload.studentPhone = input.studentPhone.trim().slice(0, 30);
+  if (input.courseTitle?.trim()) payload.courseTitle = input.courseTitle.trim().slice(0, 200);
+
+  try {
+    await setDoc(doc(db, 'enrollment_requests', requestId), payload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function fetchPendingEnrollmentRequests(): Promise<FirestoreEnrollmentRequest[]> {
+  try {
+    const q = query(
+      collection(db, 'enrollment_requests'),
+      where('status', '==', 'pending'),
+      limit(100)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      return {
+        id: d.id,
+        uid: typeof data.uid === 'string' ? data.uid : '',
+        courseId: typeof data.courseId === 'string' ? data.courseId : '',
+        status:
+          data.status === 'approved' || data.status === 'rejected' ? data.status : 'pending',
+        requestedAt: data.requestedAt,
+        studentName: typeof data.studentName === 'string' ? data.studentName : undefined,
+        studentEmail: typeof data.studentEmail === 'string' ? data.studentEmail : undefined,
+        studentPhone: typeof data.studentPhone === 'string' ? data.studentPhone : undefined,
+        courseTitle: typeof data.courseTitle === 'string' ? data.courseTitle : undefined,
+        reviewedAt: data.reviewedAt,
+        reviewedBy: typeof data.reviewedBy === 'string' ? data.reviewedBy : undefined,
+      };
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'enrollment_requests?status=pending');
+  }
+}
+
+export async function approveEnrollmentRequest(
+  req: { id: string; uid: string; courseId: string },
+  actorUid: string
+): Promise<void> {
+  const enrollmentId = `${req.uid}_${req.courseId}`;
+  const path = `enrollments/${enrollmentId}`;
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'enrollments', enrollmentId), {
+      uid: req.uid,
+      courseId: req.courseId,
+      enrolledAt: serverTimestamp(),
+      enrolledBy: actorUid,
+    });
+    batch.update(doc(db, 'enrollment_requests', req.id), {
+      status: 'approved',
+      reviewedAt: serverTimestamp(),
+      reviewedBy: actorUid,
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function rejectEnrollmentRequest(requestId: string, actorUid: string): Promise<void> {
+  const path = `enrollment_requests/${requestId}`;
+  try {
+    await updateDoc(doc(db, 'enrollment_requests', requestId), {
+      status: 'rejected',
+      reviewedAt: serverTimestamp(),
+      reviewedBy: actorUid,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
 export async function importStarterCatalogToFirestore(): Promise<void> {
   const starterCourses = [
     {
       id: 'med-dmc-26',
-      title: 'Medical & Dental Admission Program 2026',
-      titleBn: 'মেডিকেল ও ডেন্টাল এডমিশন প্রোগ্রাম ২০২৬',
+      title: 'Medical & Dental Admission Program 2026 [Demo]',
+      titleBn: 'মেডিকেল ও ডেন্টাল এডমিশন প্রোগ্রাম ২০২৬ [ডেমো]',
       category: 'medical',
       price: 3800,
       description:
-        'NCTB textbook-aligned Biology, Chemistry & Physics classes with timed 100-MCQ model tests and bilingual notes.',
+        '[Demo Catalog Item in Firestore] NCTB textbook-aligned Biology, Chemistry & Physics classes with timed 100-MCQ model tests and bilingual notes.',
       descriptionBn:
-        'এনসিটিবি মূল বইভিত্তিক জীববিজ্ঞান, রসায়ন ও পদার্থ ক্লাস, ১০০ নম্বরের টাইমড মডেল টেস্ট ও অধ্যায়ভিত্তিক নোট।',
-      batchCode: 'MED-26-M1',
-      instructorName: 'EDUVERSE Medical Faculty',
+        '[Firestore ডেমো ক্যাটালগ] এনসিটিবি মূল বইভিত্তিক জীববিজ্ঞান, রসায়ন ও পদার্থ ক্লাস, ১০০ নম্বরের টাইমড মডেল টেস্ট ও অধ্যায়ভিত্তিক নোট।',
+      batchCode: 'DEMO-MED-26',
+      instructorName: 'EDUVERSE Sample Faculty',
       isPublished: true,
+      isDemoSample: true,
     },
     {
       id: 'eng-buet-26',
-      title: 'Engineering Master Admission Program 2026',
-      titleBn: 'ইঞ্জিনিয়ারিং এডমিশন মাস্টার প্রোগ্রাম ২০২৬',
+      title: 'Engineering Master Admission Program 2026 [Demo]',
+      titleBn: 'ইঞ্জিনিয়ারিং এডমিশন মাস্টার প্রোগ্রাম ২০২৬ [ডেমো]',
       category: 'engineering',
       price: 4500,
       description:
-        'Deep Physics, Higher Math & Chemistry written and MCQ preparation structured for BUET, KUET, RUET, and CUET.',
+        '[Demo Catalog Item in Firestore] Deep Physics, Higher Math & Chemistry written and MCQ preparation structured for BUET, KUET, RUET, and CUET.',
       descriptionBn:
-        'বুয়েট, কুয়েট, রুয়েট ও চুয়েটের জন্য পদার্থ, উচ্চতর গণিত ও রসায়নের গভীর লিখিত ও এমসিকিউ প্রস্তুতি।',
-      batchCode: 'ENG-26-A1',
-      instructorName: 'EDUVERSE Engineering Faculty',
+        '[Firestore ডেমো ক্যাটালগ] বুয়েট, কুয়েট, রুয়েট ও চুয়েটের জন্য পদার্থ, উচ্চতর গণিত ও রসায়নের গভীর লিখিত ও এমসিকিউ প্রস্তুতি।',
+      batchCode: 'DEMO-ENG-26',
+      instructorName: 'EDUVERSE Sample Faculty',
       isPublished: true,
+      isDemoSample: true,
     },
     {
       id: 'uni-du-ka-26',
-      title: 'Dhaka University Ka & GST Admission 2026',
-      titleBn: 'ঢাকা বিশ্ববিদ্যালয় ‘ক’ ও গুচ্ছ প্রোগ্রাম ২০২৬',
+      title: 'Dhaka University Ka & GST Admission 2026 [Demo]',
+      titleBn: 'ঢাকা বিশ্ববিদ্যালয় ‘ক’ ও গুচ্ছ প্রোগ্রাম ২০২৬ [ডেমো]',
       category: 'university',
       price: 3200,
       description:
-        'Calculator-free numerical problem solving, MCQ + short-written drills, and Bangla/English prep for DU Ka & GST.',
+        '[Demo Catalog Item in Firestore] Calculator-free numerical problem solving, MCQ + short-written drills, and Bangla/English prep for DU Ka & GST.',
       descriptionBn:
-        'ক্যালকুলেটর ছাড়া দ্রুত গাণিতিক সমাধান, এমসিকিউ ও লিখিত অনুশীলন এবং বাংলা-ইংরেজি মডিউল।',
-      batchCode: 'UNI-26-DU',
-      instructorName: 'EDUVERSE Varsity Faculty',
+        '[Firestore ডেমো ক্যাটালগ] ক্যালকুলেটর ছাড়া দ্রুত গাণিতিক সমাধান, এমসিকিউ ও লিখিত অনুশীলন এবং বাংলা-ইংরেজি মডিউল।',
+      batchCode: 'DEMO-UNI-26',
+      instructorName: 'EDUVERSE Sample Faculty',
       isPublished: true,
+      isDemoSample: true,
     },
     {
       id: 'hsc-26-foundation',
-      title: 'HSC Science Academic Mastery Batch 2026',
-      titleBn: 'এইচএসসি বিজ্ঞান একাডেমিক মাস্টারি ব্যাচ ২০২৬',
+      title: 'HSC Science Academic Mastery Batch 2026 [Demo]',
+      titleBn: 'এইচএসসি বিজ্ঞান একাডেমিক মাস্টারি ব্যাচ ২০২৬ [ডেমো]',
       category: 'hsc',
       price: 2800,
       description:
-        'Complete HSC 1st & 2nd Paper Physics, Chemistry, Biology & Higher Math board CQ + MCQ foundation.',
+        '[Demo Catalog Item in Firestore] Complete HSC 1st & 2nd Paper Physics, Chemistry, Biology & Higher Math board CQ + MCQ foundation.',
       descriptionBn:
-        'এইচএসসি ১ম ও ২য় পত্র পদার্থ, রসায়ন, জীববিজ্ঞান ও উচ্চতর গণিতের সম্পূর্ণ সৃজনশীল ও এমসিকিউ প্রস্তুতি।',
-      batchCode: 'HSC-26-SCI',
-      instructorName: 'EDUVERSE Academic Team',
+        '[Firestore ডেমো ক্যাটালগ] এইচএসসি ১ম ও ২য় পত্র পদার্থ, রসায়ন, জীববিজ্ঞান ও উচ্চতর গণিতের সম্পূর্ণ সৃজনশীল ও এমসিকিউ প্রস্তুতি।',
+      batchCode: 'DEMO-HSC-26',
+      instructorName: 'EDUVERSE Sample Faculty',
       isPublished: true,
+      isDemoSample: true,
     },
   ];
 

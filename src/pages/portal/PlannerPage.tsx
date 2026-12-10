@@ -79,34 +79,42 @@ export function PlannerPage() {
           </form>
 
           <div className="space-y-2.5">
-            {studyTasks.map((task) => (
-              <button
-                key={task.id}
-                type="button"
-                onClick={() => toggleStudyTask(task.id)}
-                className="w-full text-left flex items-start justify-between gap-3 rounded-xl border border-slate-200 dark:border-white/10 p-3.5 hover:bg-slate-50 dark:hover:bg-white/[0.02] cursor-pointer"
-              >
-                <div className="flex items-start gap-3">
-                  <CheckCircle2
-                    className={`w-4 h-4 mt-0.5 shrink-0 ${
-                      task.completed ? 'text-emerald-500' : 'text-slate-300 dark:text-slate-600'
-                    }`}
-                  />
-                  <div>
-                    <p
-                      className={`text-sm font-medium ${
-                        task.completed ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'
+            {studyTasks.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-500">
+                {language === 'bn'
+                  ? 'কোনো স্টাডি টাস্ক নেই। উপরের ফর্ম থেকে নতুন টাস্ক যোগ করুন।'
+                  : 'No study tasks yet. Add your first task above.'}
+              </p>
+            ) : (
+              studyTasks.map((task) => (
+                <button
+                  key={task.id}
+                  type="button"
+                  onClick={() => toggleStudyTask(task.id)}
+                  className="w-full text-left flex items-start justify-between gap-3 rounded-xl border border-slate-200 dark:border-white/10 p-3.5 hover:bg-slate-50 dark:hover:bg-white/[0.02] cursor-pointer"
+                >
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2
+                      className={`w-4 h-4 mt-0.5 shrink-0 ${
+                        task.completed ? 'text-emerald-500' : 'text-slate-300 dark:text-slate-600'
                       }`}
-                    >
-                      {task.title}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500 tabular-nums">
-                      {language === 'bn' ? task.subjectBn : task.subjectEn} · {task.dueLabel} · {task.durationMinutes} min
-                    </p>
+                    />
+                    <div>
+                      <p
+                        className={`text-sm font-medium ${
+                          task.completed ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'
+                        }`}
+                      >
+                        {task.title}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500 tabular-nums">
+                        {language === 'bn' ? task.subjectBn : task.subjectEn} · {task.dueLabel} · {task.durationMinutes} min
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </button>
-            ))}
+                </button>
+              ))
+            )}
           </div>
         </div>
 

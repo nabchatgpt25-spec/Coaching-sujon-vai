@@ -21,10 +21,6 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import {
-  EXAM_RESULTS_HISTORY,
-  INITIAL_STUDY_TASKS,
-} from '../data/demoData';
 import { UI_COPY } from '../data/translations';
 import {
   OperationType,
@@ -34,6 +30,7 @@ import {
   handleFirestoreError,
 } from '../firebase';
 import {
+  createEnrollmentRequest,
   fetchAllCoursesForStaff,
   fetchEnrolledCoursesByIds,
   fetchPublishedCourses,
@@ -112,6 +109,9 @@ interface AppContextValue {
   refreshCourses: () => Promise<void>;
   enrolledCourseIds: string[];
   enrollmentsLoading: boolean;
+  pendingRequestCourseIds: string[];
+  enrollmentRequestsLoading: boolean;
+  requestCourseEnrollment: (course: FirestoreCourse) => Promise<void>;
   completedLessonIds: string[];
   toggleLessonComplete: (lessonId: string) => void;
   bookmarkedLessonIds: string[];
@@ -236,26 +236,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [coursesLoading, setCoursesLoading] = useState(true);
   const [enrolledCourseIds, setEnrolledCourseIds] = useState<string[]>([]);
   const [enrollmentsLoading, setEnrollmentsLoading] = useState(false);
+  const [pendingRequestCourseIds, setPendingRequestCourseIds] = useState<string[]>([]);
+  const [enrollmentRequestsLoading, setEnrollmentRequestsLoading] = useState(false);
 
-  const [completedLessonIds, setCompletedLessonIds] = useState<string[]>(() =>
-    readStoredJson<string[]>('eduverse_completed_lessons', [])
-  );
-
-  const [bookmarkedLessonIds, setBookmarkedLessonIds] = useState<string[]>(() =>
-    readStoredJson<string[]>('eduverse_bookmarked_lessons', [])
-  );
-
-  const [studyTasks, setStudyTasks] = useState<StudyTask[]>(() =>
-    readStoredJson<StudyTask[]>('eduverse_study_tasks', INITIAL_STUDY_TASKS)
-  );
-
-  const [examResults, setExamResults] = useState<ExamResultSummary[]>(() =>
-    readStoredJson<ExamResultSummary[]>('eduverse_exam_results', EXAM_RESULTS_HISTORY)
-  );
+  const [completedLessonIds, setCompletedLessonIds] = useState<string[]>([]);
+  const [bookmarkedLessonIds, setBookmarkedLessonIds] = useState<string[]>([]);
+  const [studyTasks, setStudyTasks] = useState<StudyTask[]>([]);
+  const [examResults, setExamResults] = useState<ExamResultSummary[]>([]);
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  // Purge any legacy fake auth/enrollment keys from browser storage
+  // Purge all legacy fake auth/enrollment/progress/demo workspace keys from browser storage
   useEffect(() => {
     const legacyKeys = [
       'eduverse_enrolled_courses',
@@ -263,6 +254,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       'eduverse_role',
       'eduverse_session',
       'eduverse_demo_user',
+      'eduverse_completed_lessons',
+      'eduverse_bookmarked_lessons',
+      'eduverse_study_tasks',
+      'eduverse_exam_results',
     ];
     for (const key of legacyKeys) {
       try {
@@ -297,22 +292,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     writeStoredValue('eduverse_notif_prefs', JSON.stringify(notificationPrefs));
   }, [notificationPrefs]);
 
-  useEffect(() => {
-    writeStoredValue('eduverse_completed_lessons', JSON.stringify(completedLessonIds));
-  }, [completedLessonIds]);
-
-  useEffect(() => {
-    writeStoredValue('eduverse_bookmarked_lessons', JSON.stringify(bookmarkedLessonIds));
-  }, [bookmarkedLessonIds]);
-
-  useEffect(() => {
-    writeStoredValue('eduverse_study_tasks', JSON.stringify(studyTasks));
-  }, [studyTasks]);
-
-  useEffect(() => {
-    writeStoredValue('eduverse_exam_results', JSON.stringify(examResults));
-  }, [examResults]);
-
   // Real Firebase Auth listener + live Firestore user document sync
   useEffect(() => {
     let unsubUserDoc: (() => void) | null = null;
@@ -327,6 +306,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       if (!nextFbUser) {
         setUser(null);
+        setCompletedLessonIds([]);
+        setBookmarkedLessonIds([]);
+        setStudyTasks([]);
+        setExamResults([]);
         setAuthReady(true);
         return;
       }
@@ -391,6 +374,48 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setEnrolledCourseIds([]);
         setEnrollmentsLoading(false);
         handleFirestoreError(error, OperationType.LIST, enrollmentsPath);
+      }
+    );
+
+    return () => unsub();
+  }, [firebaseUser]);
+
+  // Live Firestore pending enrollment_requests subscription for the currently signed-in user
+  useEffect(() => {
+    if (!firebaseUser) {
+      setPendingRequestCourseIds([]);
+      setEnrollmentRequestsLoading(false);
+      return;
+    }
+
+    setEnrollmentRequestsLoading(true);
+    const reqPath = `enrollment_requests?uid=${firebaseUser.uid}`;
+    const q = query(
+      collection(db, 'enrollment_requests'),
+      where('uid', '==', firebaseUser.uid),
+      limit(100)
+    );
+
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const pendingIds = snap.docs
+          .filter((d) => {
+            const data = d.data() as { status?: unknown };
+            return data.status === 'pending';
+          })
+          .map((d) => {
+            const data = d.data() as { courseId?: unknown };
+            return typeof data.courseId === 'string' ? data.courseId : '';
+          })
+          .filter(Boolean);
+        setPendingRequestCourseIds(Array.from(new Set(pendingIds)));
+        setEnrollmentRequestsLoading(false);
+      },
+      (error) => {
+        setPendingRequestCourseIds([]);
+        setEnrollmentRequestsLoading(false);
+        handleFirestoreError(error, OperationType.LIST, reqPath);
       }
     );
 
@@ -567,9 +592,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await signOut(auth);
     setUser(null);
     setFirebaseUser(null);
+    setEnrolledCourseIds([]);
+    setPendingRequestCourseIds([]);
+    setCompletedLessonIds([]);
+    setBookmarkedLessonIds([]);
+    setStudyTasks([]);
+    setExamResults([]);
     pushToast(
       language === 'bn' ? 'সফলভাবে লগআউট সম্পন্ন হয়েছে' : 'Signed out successfully',
       'info'
+    );
+  };
+
+  const requestCourseEnrollment = async (course: FirestoreCourse): Promise<void> => {
+    if (!firebaseUser || !user) {
+      throw new Error('Authentication required to request enrollment.');
+    }
+    await createEnrollmentRequest({
+      uid: firebaseUser.uid,
+      courseId: course.id,
+      studentName: user.name,
+      studentEmail: user.email,
+      studentPhone: user.phone,
+      courseTitle: course.title,
+    });
+    setPendingRequestCourseIds((prev) => (prev.includes(course.id) ? prev : [...prev, course.id]));
+    pushToast(
+      language === 'bn'
+        ? 'ভর্তির অনুরোধ পাঠানো হয়েছে। অ্যাডমিন অনুমোদনের পর কোর্স আনলক হবে।'
+        : 'Enrollment request submitted (Pending admin approval).',
+      'success'
     );
   };
 
@@ -702,6 +754,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         refreshCourses,
         enrolledCourseIds,
         enrollmentsLoading,
+        pendingRequestCourseIds,
+        enrollmentRequestsLoading,
+        requestCourseEnrollment,
         completedLessonIds,
         toggleLessonComplete,
         bookmarkedLessonIds,

@@ -33,21 +33,21 @@ const LEGAL_COPY: Record<
   }
 > = {
   privacy: {
-    title: { bn: 'গোপনীয়তা নীতি (প্রিভিউ)', en: 'Privacy Policy (Preview Draft)' },
-    updated: { bn: 'প্রিভিউ সংস্করণ · ব্রাউজার লোকাল স্টোরেজ', en: 'Preview Draft · Local Browser Storage' },
+    title: { bn: 'গোপনীয়তা নীতি', en: 'Privacy Policy' },
+    updated: { bn: 'Firebase Auth ও Firestore সংরক্ষণ', en: 'Firebase Auth & Firestore Storage' },
     sections: [
       {
-        heading: { bn: '১. ডেমো পরিবেশ নির্দেশিকা', en: '1. Demo Environment Notice' },
+        heading: { bn: '১. অ্যাকাউন্ট ও কোর্স তথ্য', en: '1. Account & Enrollment Data' },
         body: {
-          bn: 'বর্তমান প্রিভিউ সংস্করণে প্রোফাইল ও অনুশীলন তথ্য আপনার ব্রাউজারের localStorage-এ সংরক্ষিত থাকে। কোনো ব্যক্তিগত তথ্য বাইরের সার্ভারে পাঠানো হয় না।',
-          en: 'In this preview, profile and study progress are saved locally in your browser via localStorage.',
+          bn: 'শিক্ষার্থীর নাম, ইমেইল, ফোন নম্বর, কোর্স এনরোলমেন্ট এবং ভর্তির অনুরোধ Firebase Authentication ও Firestore ডাটাবেজে নিরাপদভাবে সংরক্ষিত হয়। কেবল থিম ও ভাষার পছন্দ ব্রাউজারে সংরক্ষণ করা হয়।',
+          en: 'Student account profiles, course enrollments, and enrollment requests are stored in Firebase Authentication and Firestore. Only theme and language preferences are kept in browser storage.',
         },
       },
       {
         heading: { bn: '২. একাডেমিক তথ্য ব্যবহার', en: '2. Academic Data Usage' },
         body: {
-          bn: 'ভর্তি হওয়া কোর্স, পরীক্ষার ফলাফল এবং স্টাডি প্ল্যানার টাস্ক শুধুমাত্র শিক্ষার্থীর পোর্টাল অভিজ্ঞতা দেখানোর জন্য ব্যবহৃত হয়।',
-          en: 'Course unlocks, exam scores, and study tasks are used solely to power the student portal experience.',
+          bn: 'কোর্স আনলক, ক্লাস প্রগ্রেস এবং পোর্টাল সুবিধা প্রদানের জন্য শুধুমাত্র অনুমোদিত তথ্য ব্যবহৃত হয়।',
+          en: 'Enrollment records and profile fields are used strictly to manage course access and portal experience.',
         },
       },
     ],

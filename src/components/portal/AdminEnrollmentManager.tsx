@@ -1,12 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Loader2, RefreshCw, Search, UserCheck, UserMinus, UserPlus } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  Loader2,
+  RefreshCw,
+  Search,
+  UserCheck,
+  UserMinus,
+  UserPlus,
+  XCircle,
+} from 'lucide-react';
 import { FirestoreUserRecord, useApp } from '../../context/AppContext';
 import {
+  approveEnrollmentRequest,
   enrollStudentInCourse,
   fetchAllUsersForStaff,
   fetchEnrollmentsForUser,
+  fetchPendingEnrollmentRequests,
+  rejectEnrollmentRequest,
   unenrollStudentFromCourse,
 } from '../../services/courseService';
+import { FirestoreEnrollmentRequest } from '../../types/eduverse';
 
 export function AdminEnrollmentManager() {
   const { user, language, courses, pushToast } = useApp();
@@ -20,7 +34,22 @@ export function AdminEnrollmentManager() {
   const [loadingEnrollments, setLoadingEnrollments] = useState(false);
   const [busyCourseId, setBusyCourseId] = useState<string | null>(null);
 
+  const [pendingRequests, setPendingRequests] = useState<FirestoreEnrollmentRequest[]>([]);
+  const [loadingRequests, setLoadingRequests] = useState(false);
+  const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
+
   const isStaff = user?.role === 'admin' || user?.role === 'teacher';
+
+  const loadPendingRequests = useCallback(async () => {
+    if (!isStaff) return;
+    setLoadingRequests(true);
+    try {
+      const list = await fetchPendingEnrollmentRequests();
+      setPendingRequests(list);
+    } finally {
+      setLoadingRequests(false);
+    }
+  }, [isStaff]);
 
   const loadUsers = useCallback(async () => {
     if (!isStaff) return;
@@ -35,7 +64,8 @@ export function AdminEnrollmentManager() {
 
   useEffect(() => {
     void loadUsers();
-  }, [loadUsers]);
+    void loadPendingRequests();
+  }, [loadUsers, loadPendingRequests]);
 
   const loadStudentEnrollments = useCallback(async (studentUid: string) => {
     setLoadingEnrollments(true);
@@ -91,6 +121,36 @@ export function AdminEnrollmentManager() {
     }
   };
 
+  const handleApproveRequest = async (req: FirestoreEnrollmentRequest) => {
+    setBusyRequestId(req.id);
+    try {
+      await approveEnrollmentRequest(req, user.uid);
+      setPendingRequests((prev) => prev.filter((item) => item.id !== req.id));
+      if (selectedStudent?.uid === req.uid) {
+        setStudentEnrolledIds((prev) => (prev.includes(req.courseId) ? prev : [...prev, req.courseId]));
+      }
+      pushToast(
+        isBn
+          ? 'অনুরোধ অনুমোদিত হয়েছে এবং এনরোলমেন্ট তৈরি হয়েছে'
+          : 'Request approved and enrollment created in Firestore',
+        'success'
+      );
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
+  const handleRejectRequest = async (req: FirestoreEnrollmentRequest) => {
+    setBusyRequestId(req.id);
+    try {
+      await rejectEnrollmentRequest(req.id, user.uid);
+      setPendingRequests((prev) => prev.filter((item) => item.id !== req.id));
+      pushToast(isBn ? 'অনুরোধ বাতিল করা হয়েছে' : 'Enrollment request rejected', 'info');
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
   return (
     <div className="rounded-xl border border-[#20B8C5]/30 bg-white dark:bg-[#101827] overflow-hidden">
       <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -105,20 +165,104 @@ export function AdminEnrollmentManager() {
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {isBn
-              ? 'ইমেইল বা ফোন নম্বর দিয়ে শিক্ষার্থী খুঁজে কোর্সে ভর্তি বা বাতিল করুন।'
-              : 'Search a student by email or phone number to enroll or unenroll them in courses.'}
+              ? 'ভর্তির পেন্ডিং অনুরোধ অনুমোদন করুন অথবা ইমেইল ও ফোন নম্বর দিয়ে সরাসরি এনরোল করুন।'
+              : 'Approve pending enrollment requests or search a student by email/phone to enroll or unenroll.'}
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => void loadUsers()}
-          disabled={loadingUsers}
+          onClick={() => {
+            void loadUsers();
+            void loadPendingRequests();
+          }}
+          disabled={loadingUsers || loadingRequests}
           className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer self-start sm:self-auto"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loadingUsers ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loadingUsers || loadingRequests ? 'animate-spin' : ''}`} />
           <span>{isBn ? 'রিফ্রেশ' : 'Refresh'}</span>
         </button>
+      </div>
+
+      {/* Pending Enrollment Requests Approval Queue */}
+      <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#0B1120] space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <Clock className="w-3.5 h-3.5 text-[#F97316]" />
+            <span>
+              {isBn
+                ? `অপেক্ষমাণ ভর্তির অনুরোধ (${pendingRequests.length})`
+                : `Pending Enrollment Requests (${pendingRequests.length})`}
+            </span>
+          </h3>
+        </div>
+
+        {loadingRequests ? (
+          <div className="py-3 flex items-center gap-2 text-xs text-slate-500">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <span>{isBn ? 'অনুরোধ লোড হচ্ছে...' : 'Loading requests...'}</span>
+          </div>
+        ) : pendingRequests.length === 0 ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {isBn
+              ? 'কোনো অপেক্ষমাণ ভর্তির অনুরোধ নেই।'
+              : 'No pending enrollment requests right now.'}
+          </p>
+        ) : (
+          <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+            {pendingRequests.map((req) => {
+              const matchedCourse = courses.find((c) => c.id === req.courseId);
+              const courseLabel = matchedCourse
+                ? isBn && matchedCourse.titleBn
+                  ? matchedCourse.titleBn
+                  : matchedCourse.title
+                : req.courseTitle || req.courseId;
+              const isBusy = busyRequestId === req.id;
+              return (
+                <div
+                  key={req.id}
+                  className="rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#101827] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                      {req.studentName || req.uid} ·{' '}
+                      <span className="text-[#176B9A] dark:text-[#20B8C5]">{courseLabel}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {req.studentEmail || ''}
+                      {req.studentPhone ? ` · ${req.studentPhone}` : ''}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleApproveRequest(req)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      {isBusy ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isBn ? 'অনুমোদন' : 'Approve'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleRejectRequest(req)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                      <span>{isBn ? 'বাতিল' : 'Reject'}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">

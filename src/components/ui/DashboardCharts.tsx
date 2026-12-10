@@ -145,20 +145,15 @@ export function PairedHatchedBarChart({
             ))}
           </div>
 
-          {data.map((col, idx) => (
+          {data.map((col) => (
             <div key={col.label} className="relative z-10 flex-1 flex flex-col items-center h-full justify-end">
-              {idx === 3 && (
-                <div className="mb-1.5 rounded-full bg-[#1F242D] text-white px-2.5 py-0.5 text-[10px] font-mono tabular-nums shadow-sm whitespace-nowrap">
-                  GPA 8+
-                </div>
-              )}
               <div className="flex items-end gap-1.5 h-36 w-full justify-center">
                 <div
                   className="w-3 sm:w-3.5 rounded-t-md bg-[#343841] transition-[height] duration-300"
-                  style={{ height: `${col.past}%` }}
+                  style={{ height: `${Math.max(4, col.past)}%` }}
                   title={`Past: ${col.past}%`}
                 />
-                <svg className="w-3 sm:w-3.5 rounded-t-md overflow-hidden" style={{ height: `${col.recent}%` }}>
+                <svg className="w-3 sm:w-3.5 rounded-t-md overflow-hidden" style={{ height: `${Math.max(4, col.recent)}%` }}>
                   <rect width="100%" height="100%" fill={`url(#hatch-pink-${uid})`} />
                 </svg>
               </div>
@@ -265,21 +260,34 @@ export function SegmentDonutChart({
 }
 
 // Picture 3 (Mobile) 4 vertical orange columns with dark navy icon caps and downward chevrons
-export function VerticalSubjectColumns() {
-  const columns = [
-    { label: 'Reading', minutes: 56, heightPct: 72, icon: BookOpen },
-    { label: 'Quizzes', minutes: 25, heightPct: 44, icon: CheckSquare },
-    { label: 'Revision', minutes: 34, heightPct: 56, icon: RotateCcw },
-    { label: 'Test', minutes: 76, heightPct: 86, icon: ClipboardCheck },
+export function VerticalSubjectColumns({
+  columns,
+}: {
+  columns?: { label: string; minutes: number; heightPct: number; iconKey: 'reading' | 'quizzes' | 'revision' | 'test' }[];
+}) {
+  const items = columns ?? [
+    { label: 'Reading', minutes: 0, heightPct: 0, iconKey: 'reading' as const },
+    { label: 'Quizzes', minutes: 0, heightPct: 0, iconKey: 'quizzes' as const },
+    { label: 'Revision', minutes: 0, heightPct: 0, iconKey: 'revision' as const },
+    { label: 'Test', minutes: 0, heightPct: 0, iconKey: 'test' as const },
   ];
+
+  const iconMap = {
+    reading: BookOpen,
+    quizzes: CheckSquare,
+    revision: RotateCcw,
+    test: ClipboardCheck,
+  };
 
   return (
     <div className="grid grid-cols-4 gap-2.5 pt-2">
-      {columns.map((col) => {
-        const Icon = col.icon;
+      {items.map((col) => {
+        const Icon = iconMap[col.iconKey];
         return (
           <div key={col.label} className="flex flex-col items-center">
-            <span className="text-xs font-medium text-slate-700 dark:text-slate-200 mb-2">{col.label}</span>
+            <span className="text-xs font-medium text-slate-700 dark:text-slate-200 mb-2 truncate max-w-full">
+              {col.label}
+            </span>
             <div className="w-full h-44 rounded-full bg-slate-100 dark:bg-[#101827] border border-slate-200 dark:border-white/10 p-1.5 flex flex-col items-center justify-between overflow-hidden">
               <div className="flex flex-col items-center gap-0.5 pt-0.5">
                 <div className="w-9 h-9 rounded-full bg-[#1E293B] text-white flex items-center justify-center">
@@ -291,9 +299,9 @@ export function VerticalSubjectColumns() {
 
               <div
                 className="w-full rounded-full bg-[#F97316] text-white flex items-end justify-center pb-3 transition-[height] duration-300"
-                style={{ height: `${col.heightPct}%` }}
+                style={{ height: `${Math.max(24, col.heightPct)}%` }}
               >
-                <span className="text-[11px] font-mono font-semibold tabular-nums">{col.minutes}min</span>
+                <span className="text-[11px] font-mono font-semibold tabular-nums">{col.minutes}m</span>
               </div>
             </div>
           </div>

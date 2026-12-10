@@ -90,6 +90,10 @@
           "type": "boolean",
           "description": "Whether the course is publicly visible in the catalog."
         },
+        "isDemoSample": {
+          "type": "boolean",
+          "description": "Marks imported starter/demo catalog items stored in Firestore."
+        },
         "titleBn": {
           "type": "string",
           "maxLength": 200,
@@ -211,6 +215,67 @@
         }
       },
       "required": ["uid", "courseId", "enrolledAt"]
+    },
+    "EnrollmentRequest": {
+      "title": "EnrollmentRequest",
+      "description": "Pending student enrollment request keyed by uid_courseId awaiting admin/teacher approval.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Requesting student Firebase Auth UID."
+        },
+        "courseId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target course document ID."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Request workflow state."
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when request was submitted."
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional snapshot of student display name."
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional snapshot of student email."
+        },
+        "studentPhone": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Optional snapshot of student phone."
+        },
+        "courseTitle": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional snapshot of course title."
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp when admin reviewed the request."
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional UID of admin/teacher who reviewed the request."
+        }
+      },
+      "required": ["uid", "courseId", "status", "requestedAt"]
     }
   },
   "firestore": {
@@ -237,6 +302,12 @@
         "$ref": "#/entities/Enrollment"
       },
       "description": "Enrollment grants keyed by uid_courseId, readable by owner or admin/teacher, writable only by admin/teacher."
+    },
+    "/enrollment_requests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/EnrollmentRequest"
+      },
+      "description": "Student pending enrollment requests keyed by uid_courseId; students create pending requests and admins approve them."
     }
   }
 }

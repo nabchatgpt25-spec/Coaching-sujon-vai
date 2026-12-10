@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Bookmark, CheckCircle2, Loader2, MessageCircle, PlayCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { LessonVideoPlayer } from '../../components/portal/LessonVideoPlayer';
@@ -10,6 +10,7 @@ import { FirestoreLesson } from '../../types/eduverse';
 export function MyCoursesPage() {
   const navigate = useNavigate();
   const {
+    authReady,
     user,
     language,
     courses,
@@ -78,7 +79,11 @@ export function MyCoursesPage() {
     };
   }, [user, activeCourse]);
 
-  if (coursesLoading || enrollmentsLoading) {
+  if (authReady && !user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!authReady || coursesLoading || enrollmentsLoading) {
     return (
       <div className="py-16 flex items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-300">
         <Loader2 className="w-5 h-5 animate-spin text-[#20B8C5]" />

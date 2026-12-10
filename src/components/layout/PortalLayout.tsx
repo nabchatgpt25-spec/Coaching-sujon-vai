@@ -108,32 +108,16 @@ export function PortalLayout({
     ACCOUNT: true,
   });
 
-  const [notifications, setNotifications] = useState([
+  const [notifications, setNotifications] = useState<
     {
-      id: 'n1',
-      title: 'Weekly Engineering Test 06 is Live',
-      detail: 'Rotational Dynamics & Definite Integration closes Dec 10 at 11:59 PM.',
-      timeLabel: '25m ago',
-      unread: true,
-      to: '/dashboard/exams',
-    },
-    {
-      id: 'n2',
-      title: 'Updated Formula Sheet Uploaded',
-      detail: 'Dr. Rafiqul Islam added 18 new annotated diagrams to Chapter 04.',
-      timeLabel: '2h ago',
-      unread: true,
-      to: '/dashboard/my-courses',
-    },
-    {
-      id: 'n3',
-      title: 'Spaced Repetition Reminder',
-      detail: '2 Physics & Chemistry mistake cards are ready for 15-minute revision.',
-      timeLabel: 'Yesterday',
-      unread: false,
-      to: '/dashboard/mistakes',
-    },
-  ]);
+      id: string;
+      title: string;
+      detail: string;
+      timeLabel: string;
+      unread: boolean;
+      to: string;
+    }[]
+  >([]);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
 

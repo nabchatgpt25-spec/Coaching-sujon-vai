@@ -216,7 +216,9 @@ export function AdminCourseManager() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#20B8C5]/40 bg-[#20B8C5]/10 px-3 py-1.5 text-xs font-semibold text-[#176B9A] dark:text-[#20B8C5] cursor-pointer disabled:opacity-50"
             >
               {seeding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-              <span>{isBn ? 'স্টার্টার কোর্স যুক্ত করুন' : 'Import Starter Courses'}</span>
+              <span>
+                {isBn ? 'ডেমো ক্যাটালগ যুক্ত করুন (Firestore)' : 'Import Demo Catalog (Firestore)'}
+              </span>
             </button>
           )}
           <button
@@ -366,6 +368,7 @@ export function AdminCourseManager() {
                       <p className="text-[11px] text-slate-500 font-mono mt-0.5">
                         {c.category} · ৳{c.price.toLocaleString()} ·{' '}
                         {c.isPublished ? (isBn ? 'প্রকাশিত' : 'Published') : isBn ? 'ড্রাফট' : 'Draft'}
+                        {c.isDemoSample ? ` · ${isBn ? 'ডেমো (Firestore)' : 'Demo (Firestore)'}` : ''}
                       </p>
                     </button>
                     <div className="flex items-center gap-1 shrink-0">

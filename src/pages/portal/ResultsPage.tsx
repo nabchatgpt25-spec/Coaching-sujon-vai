@@ -97,21 +97,31 @@ export function ResultsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/10">
-              {examResults.map((row) => (
-                <tr key={row.id} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
-                  <td className="py-3.5 px-5 font-medium text-slate-900 dark:text-white">{row.examTitle}</td>
-                  <td className="py-3.5 px-4 text-xs text-slate-500">{row.date}</td>
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-white">
-                    {row.score}/{row.totalMarks}
-                  </td>
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
-                    {row.accuracyPercent}%
-                  </td>
-                  <td className="py-3.5 px-5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                    #{row.rank}
+              {examResults.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-8 px-5 text-center text-xs text-slate-500">
+                    {language === 'bn'
+                      ? 'এখনো কোনো পরীক্ষার ফলাফল নেই।'
+                      : 'No exam submissions recorded yet.'}
                   </td>
                 </tr>
-              ))}
+              ) : (
+                examResults.map((row) => (
+                  <tr key={row.id} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
+                    <td className="py-3.5 px-5 font-medium text-slate-900 dark:text-white">{row.examTitle}</td>
+                    <td className="py-3.5 px-4 text-xs text-slate-500">{row.date}</td>
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-white">
+                      {row.score}/{row.totalMarks}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                      {row.accuracyPercent}%
+                    </td>
+                    <td className="py-3.5 px-5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                      #{row.rank}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
