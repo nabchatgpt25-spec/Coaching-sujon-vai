@@ -72,22 +72,42 @@ function readStoredJson<T>(key: string, fallback: T): T {
   }
 }
 
+function writeStoredValue(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem('eduverse_theme');
-    return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    try {
+      const saved = localStorage.getItem('eduverse_theme');
+      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    } catch {
+      return 'dark';
+    }
   });
 
   const [language, setLanguage] = useState<LanguageCode>(() => {
-    const saved = localStorage.getItem('eduverse_lang');
-    return saved === 'bn' ? 'bn' : 'en';
+    try {
+      const saved = localStorage.getItem('eduverse_lang');
+      return saved === 'en' ? 'en' : 'bn';
+    } catch {
+      return 'bn';
+    }
   });
 
   const [role, setRole] = useState<UserRole>(() => {
-    const saved = localStorage.getItem('eduverse_demo_role');
-    return saved === 'teacher' || saved === 'admin' ? saved : 'student';
+    try {
+      const saved = localStorage.getItem('eduverse_demo_role');
+      return saved === 'teacher' || saved === 'admin' ? saved : 'student';
+    } catch {
+      return 'student';
+    }
   });
 
   const [studentOverrides, setStudentOverrides] = useState<StudentProfileUpdates>(() =>
@@ -129,43 +149,52 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem('eduverse_theme', theme);
+    try {
+      localStorage.setItem('eduverse_theme', theme);
+    } catch {
+      // ignore storage errors
+    }
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem('eduverse_lang', language);
+    document.documentElement.lang = language;
+    try {
+      localStorage.setItem('eduverse_lang', language);
+    } catch {
+      // ignore storage errors
+    }
   }, [language]);
 
   useEffect(() => {
-    localStorage.setItem('eduverse_demo_role', role);
+    writeStoredValue('eduverse_demo_role', role);
   }, [role]);
 
   useEffect(() => {
-    localStorage.setItem('eduverse_student_profile', JSON.stringify(studentOverrides));
+    writeStoredValue('eduverse_student_profile', JSON.stringify(studentOverrides));
   }, [studentOverrides]);
 
   useEffect(() => {
-    localStorage.setItem('eduverse_notif_prefs', JSON.stringify(notificationPrefs));
+    writeStoredValue('eduverse_notif_prefs', JSON.stringify(notificationPrefs));
   }, [notificationPrefs]);
 
   useEffect(() => {
-    localStorage.setItem('eduverse_enrolled_courses', JSON.stringify(enrolledCourseIds));
+    writeStoredValue('eduverse_enrolled_courses', JSON.stringify(enrolledCourseIds));
   }, [enrolledCourseIds]);
 
   useEffect(() => {
-    localStorage.setItem('eduverse_completed_lessons', JSON.stringify(completedLessonIds));
+    writeStoredValue('eduverse_completed_lessons', JSON.stringify(completedLessonIds));
   }, [completedLessonIds]);
 
   useEffect(() => {
-    localStorage.setItem('eduverse_bookmarked_lessons', JSON.stringify(bookmarkedLessonIds));
+    writeStoredValue('eduverse_bookmarked_lessons', JSON.stringify(bookmarkedLessonIds));
   }, [bookmarkedLessonIds]);
 
   useEffect(() => {
-    localStorage.setItem('eduverse_study_tasks', JSON.stringify(studyTasks));
+    writeStoredValue('eduverse_study_tasks', JSON.stringify(studyTasks));
   }, [studyTasks]);
 
   useEffect(() => {
-    localStorage.setItem('eduverse_exam_results', JSON.stringify(examResults));
+    writeStoredValue('eduverse_exam_results', JSON.stringify(examResults));
   }, [examResults]);
 
   const pushToast = (title: string, tone: ToastItem['tone'] = 'info') => {
@@ -187,7 +216,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const toggleLanguage = () => {
     setLanguage((prev) => {
       const next = prev === 'en' ? 'bn' : 'en';
-      pushToast(next === 'bn' ? 'Switched subject labels to বাংলা' : 'Switched labels to English', 'info');
+      pushToast(next === 'bn' ? 'ভাষা বাংলায় পরিবর্তন করা হয়েছে' : 'Language switched to English', 'info');
       return next;
     });
   };

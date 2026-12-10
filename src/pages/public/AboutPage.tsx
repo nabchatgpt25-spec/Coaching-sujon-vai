@@ -39,7 +39,7 @@ export function AboutPage() {
         <p className="text-xs font-semibold text-[#176B9A] dark:text-[#20B8C5]">
           About EDUVERSE · Your Future. Your Campus.
         </p>
-        <h1 className="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white max-w-3xl text-balance font-display">
+        <h1 className="mt-2 mx-auto text-center text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white max-w-3xl text-balance font-display">
           Building a Complete Digital Learning Ecosystem for Bangladesh.
         </h1>
         <p className="mt-4 text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">

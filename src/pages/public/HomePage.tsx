@@ -1,372 +1,633 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  BarChart3,
-  BookOpen,
-  CalendarCheck,
+  Award,
+  Check,
+  CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
-  FileText,
-  GraduationCap,
-  Headphones,
+  Image as ImageIcon,
   Layers,
-  PlayCircle,
+  Quote,
   Sparkles,
-  Star,
-  Users,
+  Target,
+  User,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
-  COURSES,
-  DEMO_RESULTS_SHOWCASE,
-  DEMO_TESTIMONIALS,
-  FAQ_ITEMS,
-  FREE_RESOURCES,
-  HERO_IMAGE_URL,
-  INSTRUCTORS,
-  PLATFORM_OUTCOMES,
-} from '../../data/demoData';
-import { TRACK_LABELS } from '../../data/translations';
-import { AcademicTrack } from '../../types/eduverse';
-import { CourseCard, MediaFrame, PageMeta } from '../../components/ui';
+  LANDING_FAQ_COPY,
+  LANDING_FAQS,
+  LANDING_HERO,
+  LANDING_PROGRAMS,
+  LANDING_PROGRAMS_COPY,
+  LANDING_RESULTS_SECTION,
+  LANDING_RESULTS_SLIDES,
+  LANDING_STORIES,
+  LANDING_STORIES_COPY,
+  LANDING_TEACHERS,
+  LANDING_TEACHERS_COPY,
+  LANDING_WHY_US_CARDS,
+  LANDING_WHY_US_COPY,
+  pickText,
+  PROGRAM_FILTER_CHIPS,
+  ProgramFilterKey,
+} from '../../data/landingData';
+import { PageMeta } from '../../components/ui';
+
+const HOME_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'EducationalOrganization',
+  name: 'EDUVERSE',
+  description:
+    'HSC, Medical, Engineering, and University admission coaching and digital learning ecosystem in Bangladesh.',
+  slogan: 'Your Future. Your Campus.',
+};
+
+const POSTER_STYLES = {
+  teal: {
+    bg: 'from-[#0B3B54] via-[#125673] to-[#0D223A]',
+    frameBorder: 'border-[#20B8C5]/55 bg-[#0A2538]/75',
+    titleColor: 'text-[#67E8F9]',
+    tagBg: 'bg-[#FACC15] text-[#0B1324]',
+  },
+  orange: {
+    bg: 'from-[#4A220B] via-[#7C3510] to-[#1D1528]',
+    frameBorder: 'border-[#FB923C]/55 bg-[#2A1308]/75',
+    titleColor: 'text-[#FDBA74]',
+    tagBg: 'bg-[#FACC15] text-[#0B1324]',
+  },
+  indigo: {
+    bg: 'from-[#281E5D] via-[#3F2E85] to-[#121A34]',
+    frameBorder: 'border-[#A78BFA]/55 bg-[#1B1440]/75',
+    titleColor: 'text-[#DDD6FE]',
+    tagBg: 'bg-[#FACC15] text-[#0B1324]',
+  },
+  emerald: {
+    bg: 'from-[#0D3D38] via-[#125D52] to-[#0D1E31]',
+    frameBorder: 'border-[#34D399]/55 bg-[#0A2925]/75',
+    titleColor: 'text-[#A7F3D0]',
+    tagBg: 'bg-[#FACC15] text-[#0B1324]',
+  },
+} as const;
 
 export function HomePage() {
-  const { language, copy } = useApp();
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const { language } = useApp();
+  const [activeFilter, setActiveFilter] = useState<ProgramFilterKey>('all');
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [sliderPaused, setSliderPaused] = useState(false);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(LANDING_FAQS[0]?.id ?? null);
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [failedTeacherIds, setFailedTeacherIds] = useState<Record<string, boolean>>({});
+  const [failedStoryIds, setFailedStoryIds] = useState<Record<string, boolean>>({});
 
-  const featuredCourses = COURSES.filter((c) => c.featured).slice(0, 3);
+  // Auto-advance results slider when not paused and reduced-motion is not requested
+  useEffect(() => {
+    if (sliderPaused || LANDING_RESULTS_SLIDES.length <= 1) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
 
-  const majorTracks: {
-    track: Exclude<AcademicTrack, 'hsc'>;
-    description: string;
-    subjects: string;
-  }[] = [
-    {
-      track: 'medical',
-      description:
-        'Line-by-line NCTB Biology mastery paired with high-speed 100-MCQ negative-marking practice for MBBS and Dental entrance tests.',
-      subjects:
-        language === 'bn'
-          ? 'জীববিজ্ঞান · রসায়ন · পদার্থবিজ্ঞান · ইংরেজি ও সাধারণ জ্ঞান'
-          : 'Biology · Chemistry · Physics · English · General Knowledge',
-    },
-    {
-      track: 'engineering',
-      description:
-        'Deep analytical derivations, written problem solving, and timed MCQ accuracy drills built for BUET, CKRUET, and IUT.',
-      subjects:
-        language === 'bn'
-          ? 'পদার্থবিজ্ঞান · উচ্চতর গণিত · রসায়ন (লিখিত ও এমসিকিউ)'
-          : 'Physics · Higher Mathematics · Chemistry (Written + MCQ)',
-    },
-    {
-      track: 'university',
-      description:
-        'Calculator-free problem solving, concise written practice, and balanced qualifying tests for DU Ka/Kha and GST clusters.',
-      subjects:
-        language === 'bn'
-          ? 'পদার্থবিজ্ঞান · রসায়ন · গণিত · জীববিজ্ঞান · বাংলা ও ইংরেজি'
-          : 'Physics · Chemistry · Math · Biology · Bangla & English',
-    },
-  ];
+    const timer = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % LANDING_RESULTS_SLIDES.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [sliderPaused]);
 
-  const hscCourseCount = COURSES.filter((c) => c.track === 'hsc').length;
+  const filteredPrograms = LANDING_PROGRAMS.filter((prog) => {
+    if (activeFilter === 'all') return true;
+    if (activeFilter === 'online' || activeFilter === 'offline') {
+      return prog.modes.includes(activeFilter);
+    }
+    return prog.track === activeFilter;
+  });
 
-  const whyPillars = [
-    {
-      icon: GraduationCap,
-      title: 'Expert-Led Courses',
-      desc: 'Structured lectures following a Course → Subject → Chapter → Module → Lesson pathway.',
-    },
-    {
-      icon: Clock,
-      title: 'Smart Examination System',
-      desc: 'Timed chapter tests and full-syllabus model exams with real negative-marking simulation.',
-    },
-    {
-      icon: Sparkles,
-      title: 'AI-Powered Learning Assistance',
-      desc: 'Bilingual concept explanations and guided doubt support inside the Student Portal.',
-    },
-    {
-      icon: CalendarCheck,
-      title: 'Personalized Study Planning',
-      desc: 'Actionable daily study tasks and target tracking built around your exam timeline.',
-    },
-    {
-      icon: BarChart3,
-      title: 'Performance Analytics',
-      desc: 'Subject-wise accuracy breakdowns, time-spent metrics, and score progression charts.',
-    },
-    {
-      icon: Layers,
-      title: 'Structured Revision',
-      desc: 'Automatic mistake capture and spaced-repetition checklists for high-confusion topics.',
-    },
-    {
-      icon: Users,
-      title: 'Student Community',
-      desc: 'Track-based Q&A discussions, batch announcements, and focused peer study rooms.',
-    },
-    {
-      icon: Headphones,
-      title: 'Continuous Academic Support',
-      desc: 'Clear syllabus roadmaps, downloadable notes, and mentor feedback loops.',
-    },
-  ];
+  const activeSlide = LANDING_RESULTS_SLIDES[slideIdx] ?? LANDING_RESULTS_SLIDES[0];
 
-  const journeySteps = [
-    {
-      step: '01',
-      title: 'Choose Your Target',
-      desc: 'Pick Medical, Engineering, University, or HSC Science based on your upcoming admission goals.',
-    },
-    {
-      step: '02',
-      title: 'Select Your Course',
-      desc: 'Explore full batches, crash revisions, model test packs, or free starter modules.',
-    },
-    {
-      step: '03',
-      title: 'Learn and Practice',
-      desc: 'Watch structured lessons, read concise study notes, and take timed negative-marked tests.',
-    },
-    {
-      step: '04',
-      title: 'Track Your Progress',
-      desc: 'Review mistake logs, monitor subject accuracy, and refine weak chapters systematically.',
-    },
-  ];
+  const prevSlide = () => {
+    setSlideIdx((prev) => (prev - 1 + LANDING_RESULTS_SLIDES.length) % LANDING_RESULTS_SLIDES.length);
+  };
+
+  const nextSlide = () => {
+    setSlideIdx((prev) => (prev + 1) % LANDING_RESULTS_SLIDES.length);
+  };
+
+  const renderWhyIcon = (name: (typeof LANDING_WHY_US_CARDS)[number]['iconName']) => {
+    if (name === 'layers') return <Layers className="w-5 h-5" />;
+    if (name === 'clock') return <Clock className="w-5 h-5" />;
+    if (name === 'sparkles') return <Sparkles className="w-5 h-5" />;
+    return <Target className="w-5 h-5" />;
+  };
+
+  const heroHasPhoto = Boolean(LANDING_HERO.photoPlaceholder.photoUrl) && !heroImgFailed;
 
   return (
     <div className="divide-y divide-slate-200/80 dark:divide-white/10">
       <PageMeta
-        title="EDUVERSE — Your Future. Your Campus. | Admission Preparation Platform"
-        description="Prepare for Medical, Engineering, University, and HSC exams in Bangladesh with structured courses, timed model tests, and AI-assisted study tools."
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'EducationalOrganization',
-          name: 'EDUVERSE',
-          description:
-            'AI-powered admission coaching and digital learning ecosystem for Medical, Engineering, University, and HSC students in Bangladesh.',
-          slogan: 'Your Future. Your Campus.',
-        }}
+        title={pickText(LANDING_HERO.pageTitle, language)}
+        description={pickText(LANDING_HERO.pageDescription, language)}
+        jsonLd={HOME_JSON_LD}
       />
 
-      {/* A. Hero Section */}
-      <section className="py-12 lg:py-20 bg-white dark:bg-[#101827]">
+      {/* SECTION 2: HERO (Split Hero + Centered Stat Pills) */}
+      <section className="py-12 sm:py-16 lg:py-20 bg-white dark:bg-[#0B1324]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center">
-              <p className="text-xs font-semibold tracking-wide text-[#176B9A] dark:text-[#20B8C5]">
-                EDUVERSE · Your Future. Your Campus.
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+            {/* Left Copy & CTAs */}
+            <div className="lg:col-span-7 flex flex-col justify-center min-w-0">
+              <p className="text-xs sm:text-sm font-semibold tracking-wide text-[#176B9A] dark:text-[#20B8C5]">
+                {pickText(LANDING_HERO.eyebrow, language)}
               </p>
+
               <h1
-                className="mt-4 font-bold tracking-tight text-slate-900 dark:text-white text-balance leading-[1.12] font-display"
-                style={{ fontSize: 'clamp(2.1rem, 3.8vw, 3.35rem)' }}
+                className="mt-3 font-bold tracking-tight text-slate-900 dark:text-white text-balance leading-[1.18] font-display"
+                style={{ fontSize: 'clamp(1.95rem, 4vw, 3.35rem)' }}
               >
-                {copy.heroTitle}
+                {pickText(LANDING_HERO.headline, language)}
               </h1>
-              <p className="mt-5 text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
-                {copy.heroSubtitle}
+
+              <p className="mt-4 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+                {pickText(LANDING_HERO.subtext, language)}
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <Link
-                  to="/courses"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#176B9A] hover:bg-[#135982] text-white px-5 py-3 text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+
+              {/* 3 Short Benefit Points */}
+              <ul className="mt-6 space-y-2.5">
+                {LANDING_HERO.benefits.map((benefit) => (
+                  <li
+                    key={benefit.en}
+                    className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-[#176B9A] dark:text-[#20B8C5] shrink-0 mt-0.5" />
+                    <span>{pickText(benefit, language)}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Primary (Orange) + Secondary (Teal) CTA Buttons */}
+              <div className="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
+                <a
+                  href="#programs"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white px-5 sm:px-6 py-3 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
                 >
-                  <span>{copy.heroPrimaryCta}</span>
+                  <span>{pickText(LANDING_HERO.primaryCta, language)}</span>
                   <ArrowRight className="w-4 h-4" />
-                </Link>
+                </a>
+
                 <Link
                   to="/dashboard/exams"
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#172235] hover:bg-slate-50 dark:hover:bg-[#1c2940] text-slate-900 dark:text-white px-5 py-3 text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#176B9A]/40 dark:border-[#20B8C5]/45 bg-[#176B9A]/10 dark:bg-[#20B8C5]/10 hover:bg-[#176B9A]/15 dark:hover:bg-[#20B8C5]/20 text-[#176B9A] dark:text-[#20B8C5] px-5 sm:px-6 py-3 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
                 >
-                  <span>{copy.heroSecondaryCta}</span>
+                  <span>{pickText(LANDING_HERO.secondaryCta, language)}</span>
                 </Link>
               </div>
-              <p className="mt-5 text-xs text-slate-500 dark:text-slate-400">
-                Medical · Engineering · University Ka/Kha/GST · HSC Academic Programs
-              </p>
             </div>
 
-            <div className="lg:col-span-6 flex items-stretch">
-              <MediaFrame
-                src={HERO_IMAGE_URL}
-                alt="EDUVERSE digital campus and structured learning environment"
-                aspectClass="aspect-[16/10] lg:aspect-auto lg:h-full"
-                fallbackTitle="EDUVERSE Digital Learning Campus"
-              />
-            </div>
-          </div>
-
-          {/* Platform Blueprint Preview Strip */}
-          <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {PLATFORM_OUTCOMES.map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-[#F5F7FB] dark:bg-[#172235] p-5"
-              >
-                <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white tabular-nums font-mono">
-                  {item.value}
-                </p>
-                <p className="mt-1.5 text-sm font-medium text-slate-800 dark:text-slate-200">
-                  {item.label}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{item.context}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* B. Academic Tracks Section */}
-      <section id="programs" className="py-16 bg-[#F5F7FB] dark:bg-[#0D1523]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-                {copy.tracksHeading}
-              </h2>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-                Focused subject pathways aligned with NCTB textbooks and national admission exam blueprints.
-              </p>
-            </div>
-            <Link
-              to="/courses"
-              className="text-sm font-semibold text-[#176B9A] dark:text-[#20B8C5] hover:underline whitespace-nowrap shrink-0"
-            >
-              View all programs
-            </Link>
-          </div>
-
-          {/* 3 Major Admission Tracks */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {majorTracks.map((item) => {
-              const info = TRACK_LABELS[item.track];
-              const count = COURSES.filter((c) => c.track === item.track).length;
-              return (
-                <div
-                  key={item.track}
-                  className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#172235] p-6 flex flex-col justify-between hover:border-[#176B9A] dark:hover:border-[#20B8C5]/60 transition-colors"
-                >
-                  <div>
-                    <p className="text-xs font-medium text-[#176B9A] dark:text-[#20B8C5] tabular-nums">
-                      {count} {count === 1 ? 'Course Available' : 'Courses Available'} · Demo Catalog
+            {/* Right Column: Teacher / Classroom Photo Placeholder */}
+            <div className="lg:col-span-5 flex items-stretch min-w-0">
+              {heroHasPhoto ? (
+                <div className="w-full min-h-[240px] sm:min-h-[320px] lg:h-full overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10 bg-[#131F35]">
+                  <img
+                    src={LANDING_HERO.photoPlaceholder.photoUrl}
+                    alt={pickText(LANDING_HERO.photoPlaceholder.title, language)}
+                    referrerPolicy="no-referrer"
+                    onError={() => setHeroImgFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ) : (
+                <div className="relative w-full min-h-[240px] sm:min-h-[300px] lg:h-full rounded-2xl border border-dashed border-[#176B9A]/40 dark:border-[#20B8C5]/35 bg-gradient-to-br from-slate-100 via-white to-slate-100 dark:from-[#131F35] dark:via-[#0F192D] dark:to-[#0A1120] p-6 sm:p-8 flex flex-col items-center justify-center text-center overflow-hidden">
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 opacity-20 dark:opacity-15 pointer-events-none"
+                    style={{
+                      backgroundImage:
+                        'radial-gradient(circle at 1px 1px, rgba(32,184,197,0.5) 1px, transparent 0)',
+                      backgroundSize: '22px 22px',
+                    }}
+                  />
+                  <div className="relative z-10 flex flex-col items-center max-w-xs">
+                    <div className="w-14 h-14 rounded-2xl border border-[#176B9A]/25 dark:border-[#20B8C5]/30 bg-white dark:bg-[#0B1324] flex items-center justify-center text-[#176B9A] dark:text-[#20B8C5] shadow-sm">
+                      <ImageIcon className="w-6 h-6" />
+                    </div>
+                    <p className="mt-4 font-mono text-xs font-semibold text-[#F97316]">
+                      {pickText(LANDING_HERO.photoPlaceholder.badge, language)}
                     </p>
-                    <h3 className="mt-2 text-xl font-bold text-slate-900 dark:text-white">
-                      {language === 'bn' ? info.bn : info.en}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      {language === 'bn' ? info.en : info.bn}
+                    <p className="mt-1.5 text-sm font-semibold text-slate-800 dark:text-slate-100 font-display">
+                      {pickText(LANDING_HERO.photoPlaceholder.title, language)}
                     </p>
-                    <p className="mt-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {item.description}
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      {pickText(LANDING_HERO.photoPlaceholder.hint, language)}
                     </p>
-                    <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-                      Subjects: {item.subjects}
-                    </p>
-                  </div>
-                  <div className="mt-6 pt-4 border-t border-slate-100 dark:border-white/10">
-                    <Link
-                      to={`/courses?track=${item.track}`}
-                      className="inline-flex items-center gap-2 text-xs font-semibold text-[#176B9A] dark:text-[#20B8C5] hover:underline"
-                    >
-                      <span>Explore Track</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
                   </div>
                 </div>
-              );
-            })}
+              )}
+            </div>
           </div>
 
-          {/* HSC Academic Option Strip */}
-          <div className="mt-6 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#172235] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-                Board Foundation · {hscCourseCount} Course Available
-              </p>
-              <h3 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
-                {language === 'bn' ? TRACK_LABELS.hsc.bn : TRACK_LABELS.hsc.en} (1st & 2nd Paper)
-              </h3>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                Complete HSC Science syllabus coverage with Board Creative Question (CQ) practice and early admission bridges.
-              </p>
+          {/* Apar's-style Centered Stat Pills */}
+          <div className="mt-10 sm:mt-12 pt-8 border-t border-slate-200/80 dark:border-white/10">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {LANDING_HERO.statPills.map((pill) => (
+                <div
+                  key={pill.label.en}
+                  className="inline-flex items-center gap-2.5 rounded-full border border-slate-200 dark:border-white/12 bg-slate-50 dark:bg-[#131F35] px-4 py-2 text-xs sm:text-sm"
+                >
+                  <span className="font-mono font-bold tabular-nums text-[#F97316]">
+                    {pill.value}
+                  </span>
+                  <span className="text-slate-700 dark:text-slate-200 font-medium">
+                    {pickText(pill.label, language)}
+                  </span>
+                </div>
+              ))}
             </div>
-            <Link
-              to="/courses?track=hsc"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-white/15 px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
-            >
-              <span>Explore HSC Track</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
           </div>
         </div>
       </section>
 
-      {/* C. Featured Courses Section (Preserves Exact CourseCard Design) */}
-      <section className="py-16 bg-white dark:bg-[#101827]">
+      {/* SECTION 3: RESULTS BANNER SLIDER (Udvash-inspired Bold Banner) */}
+      <section id="results" className="py-12 sm:py-16 bg-slate-50 dark:bg-[#0E172B]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-                {copy.featuredCoursesHeading}
-              </h2>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                Structured admission batches, model test packs, and free starter modules.
-              </p>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
+              {pickText(LANDING_RESULTS_SECTION.heading, language)}
+            </h2>
             <Link
-              to="/courses"
+              to="/results"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#176B9A] dark:text-[#20B8C5] hover:underline whitespace-nowrap shrink-0"
             >
-              <span>View All Courses</span>
+              <span>{pickText(LANDING_RESULTS_SECTION.ctaLabel, language)}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {featuredCourses.map((course) => (
-              <CourseCard
-                key={course.id}
-                variant="marketplace"
-                course={course}
-                instructor={INSTRUCTORS.find((i) => i.id === course.instructorId)}
-              />
+          <div
+            onMouseEnter={() => setSliderPaused(true)}
+            onMouseLeave={() => setSliderPaused(false)}
+            className="relative rounded-2xl border border-slate-200 dark:border-[#20B8C5]/25 bg-white dark:bg-[#131F35] px-5 py-8 sm:px-10 sm:py-12 overflow-hidden"
+          >
+            <div
+              aria-hidden="true"
+              className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 rounded-full bg-[#20B8C5]/10 blur-3xl pointer-events-none"
+            />
+
+            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+              <button
+                type="button"
+                onClick={prevSlide}
+                aria-label={pickText(LANDING_RESULTS_SECTION.prevLabel, language)}
+                className="hidden md:inline-flex items-center justify-center w-11 h-11 rounded-full border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0B1324] text-slate-700 dark:text-slate-200 hover:border-[#20B8C5] hover:text-[#20B8C5] transition-colors cursor-pointer shrink-0"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+
+              <div aria-live="polite" className="flex-1 text-center max-w-2xl mx-auto space-y-3 min-w-0">
+                <p className="text-xs sm:text-sm font-semibold text-[#176B9A] dark:text-[#20B8C5]">
+                  {pickText(activeSlide.trackTag, language)}
+                </p>
+
+                <p
+                  className="font-mono font-bold tracking-tight tabular-nums text-[#F97316] leading-none"
+                  style={{ fontSize: 'clamp(2.5rem, 7vw, 4.75rem)' }}
+                >
+                  {activeSlide.bigNumber}
+                </p>
+
+                <h3 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white font-display text-balance">
+                  {pickText(activeSlide.headline, language)}
+                </h3>
+
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  {pickText(activeSlide.subline, language)}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={nextSlide}
+                aria-label={pickText(LANDING_RESULTS_SECTION.nextLabel, language)}
+                className="hidden md:inline-flex items-center justify-center w-11 h-11 rounded-full border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0B1324] text-slate-700 dark:text-slate-200 hover:border-[#20B8C5] hover:text-[#20B8C5] transition-colors cursor-pointer shrink-0"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Mobile Arrow Controls + Slide Indicator Dots */}
+            <div className="relative z-10 mt-7 flex items-center justify-center gap-4">
+              <button
+                type="button"
+                onClick={prevSlide}
+                aria-label={pickText(LANDING_RESULTS_SECTION.prevLabel, language)}
+                className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0B1324] text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              <div className="flex items-center gap-2">
+                {LANDING_RESULTS_SLIDES.map((slide, idx) => {
+                  const active = idx === slideIdx;
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      onClick={() => setSlideIdx(idx)}
+                      aria-label={`${pickText(slide.trackTag, language)}`}
+                      className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                        active
+                          ? 'w-8 bg-[#F97316]'
+                          : 'w-2.5 bg-slate-300 dark:bg-white/20 hover:bg-slate-400 dark:hover:bg-white/40'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={nextSlide}
+                aria-label={pickText(LANDING_RESULTS_SECTION.nextLabel, language)}
+                className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0B1324] text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 4: PROGRAMS (Retina Filter Chips + Udvash Poster Cards) */}
+      <section id="programs" className="py-14 sm:py-18 bg-white dark:bg-[#0B1324]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto">
+            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white font-display text-balance">
+              {pickText(LANDING_PROGRAMS_COPY.heading, language)}
+            </h2>
+            <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-slate-300">
+              {pickText(LANDING_PROGRAMS_COPY.subtitle, language)}
+            </p>
+          </div>
+
+          {/* Interactive Filter Chips: All, Medical, Engineering, University, HSC, Online, Offline */}
+          <div
+            role="group"
+            aria-label={language === 'bn' ? 'প্রোগ্রাম ফিল্টার' : 'Program filters'}
+            className="mt-7 flex flex-wrap items-center justify-center gap-2"
+          >
+            {PROGRAM_FILTER_CHIPS.map((chip) => {
+              const active = activeFilter === chip.key;
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setActiveFilter(chip.key)}
+                  className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px] ${
+                    active
+                      ? 'bg-[#176B9A] dark:bg-[#20B8C5] text-white dark:text-[#0B1324] font-semibold'
+                      : 'border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#131F35] text-slate-700 dark:text-slate-200 hover:border-[#20B8C5]/50'
+                  }`}
+                >
+                  {pickText(chip.label, language)}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span>{LANDING_PROGRAMS_COPY.showingCount[language](filteredPrograms.length)}</span>
+            <Link
+              to="/courses"
+              className="font-semibold text-[#176B9A] dark:text-[#20B8C5] hover:underline inline-flex items-center gap-1"
+            >
+              <span>{pickText(LANDING_PROGRAMS_COPY.viewAllLink, language)}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {/* Program Cards Grid */}
+          {filteredPrograms.length === 0 ? (
+            <div className="mt-8 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+              {pickText(LANDING_PROGRAMS_COPY.emptyState, language)}
+            </div>
+          ) : (
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredPrograms.map((program) => {
+                const poster = POSTER_STYLES[program.posterAccent];
+                return (
+                  <article
+                    key={program.id}
+                    className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#131F35] overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-[#176B9A]/60 dark:hover:border-[#20B8C5]/55"
+                  >
+                    <div>
+                      {/* Poster-Style Header */}
+                      <div
+                        className={`relative bg-gradient-to-br ${poster.bg} px-5 pt-10 pb-6 text-center overflow-hidden`}
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 opacity-20 pointer-events-none"
+                          style={{
+                            backgroundImage:
+                              'radial-gradient(circle at 2px 2px, rgba(255,255,255,0.45) 1px, transparent 0)',
+                            backgroundSize: '18px 18px',
+                          }}
+                        />
+
+                        {/* Batch Tag */}
+                        <span
+                          className={`absolute top-3 left-3 rounded px-2 py-0.5 text-[11px] font-bold tracking-tight ${poster.tagBg}`}
+                        >
+                          {pickText(program.batchTag, language)}
+                        </span>
+
+                        <div
+                          className={`relative z-10 mx-auto max-w-[260px] rounded-xl border px-4 py-3 ${poster.frameBorder}`}
+                        >
+                          <p
+                            className={`text-2xl sm:text-3xl font-bold tracking-tight font-display ${poster.titleColor}`}
+                          >
+                            {pickText(program.posterBigTitle, language)}
+                          </p>
+                          <p className="mt-1 inline-block rounded bg-[#0B1324]/80 px-2.5 py-0.5 text-xs font-semibold text-white">
+                            {pickText(program.posterSubtitle, language)}
+                          </p>
+                        </div>
+
+                        <p className="relative z-10 mt-2.5 text-xs font-medium text-white/85">
+                          {pickText(program.posterModeLabel, language)}
+                        </p>
+                      </div>
+
+                      {/* Card Body: Title + 4-5 Features */}
+                      <div className="p-5 sm:p-6">
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-white font-display leading-snug">
+                          {pickText(program.title, language)}
+                        </h3>
+
+                        <ul className="mt-4 space-y-2.5">
+                          {program.features.slice(0, 5).map((feat) => (
+                            <li
+                              key={feat.en}
+                              className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"
+                            >
+                              <Check className="w-4 h-4 text-[#176B9A] dark:text-[#20B8C5] shrink-0 mt-0.5" />
+                              <span>{pickText(feat, language)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    {/* Fee & Enroll Button */}
+                    <div className="px-5 pb-5 sm:px-6 sm:pb-6 pt-4 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                          {pickText(LANDING_PROGRAMS_COPY.feePrefix, language)}
+                        </span>
+                        <div className="flex items-baseline gap-2 flex-wrap">
+                          <span className="text-lg sm:text-xl font-bold font-mono tabular-nums text-[#F97316]">
+                            {pickText(program.fee, language)}
+                          </span>
+                          {program.regularFee && (
+                            <span className="text-xs font-mono text-slate-400 line-through">
+                              {pickText(program.regularFee, language)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <Link
+                        to={`/courses/${program.linkedCourseId}`}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white px-4 py-2.5 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+                      >
+                        <span>{pickText(LANDING_PROGRAMS_COPY.enrollBtn, language)}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* SECTION 5: WHY US (4 Cards) */}
+      <section className="py-14 sm:py-18 bg-slate-50 dark:bg-[#0E172B]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display text-balance">
+              {pickText(LANDING_WHY_US_COPY.heading, language)}
+            </h2>
+            <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-slate-300">
+              {pickText(LANDING_WHY_US_COPY.subtitle, language)}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {LANDING_WHY_US_CARDS.map((card) => (
+              <div
+                key={card.id}
+                className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#131F35] p-6 transition-colors hover:border-[#176B9A]/50 dark:hover:border-[#20B8C5]/50"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#176B9A]/12 dark:bg-[#20B8C5]/15 text-[#176B9A] dark:text-[#20B8C5] flex items-center justify-center">
+                  {renderWhyIcon(card.iconName)}
+                </div>
+                <h3 className="mt-4 text-base sm:text-lg font-bold text-slate-900 dark:text-white font-display">
+                  {pickText(card.title, language)}
+                </h3>
+                <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {pickText(card.description, language)}
+                </p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* D. Why EDUVERSE Section */}
-      <section className="py-16 bg-[#F5F7FB] dark:bg-[#0D1523]">
+      {/* SECTION 6: TEACHER SECTION (Photo, Name, Qualification, Experience) */}
+      <section id="teachers" className="py-14 sm:py-18 bg-white dark:bg-[#0B1324]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-              {copy.whyHeading}
-            </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Every part of the platform connects video lessons, exam simulation, and personalized study analytics into one daily workflow.
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
+                {pickText(LANDING_TEACHERS_COPY.heading, language)}
+              </h2>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
+                {pickText(LANDING_TEACHERS_COPY.subtitle, language)}
+              </p>
+            </div>
+            <Link
+              to="/teachers"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#176B9A] dark:text-[#20B8C5] hover:underline whitespace-nowrap shrink-0"
+            >
+              <span>{pickText(LANDING_TEACHERS_COPY.viewAll, language)}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {whyPillars.map((pillar) => {
-              const Icon = pillar.icon;
+            {LANDING_TEACHERS.map((teacher) => {
+              const hasPhoto = Boolean(teacher.photoUrl) && !failedTeacherIds[teacher.id];
               return (
                 <div
-                  key={pillar.title}
-                  className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#172235] p-5"
+                  key={teacher.id}
+                  className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#131F35] overflow-hidden flex flex-col transition-colors hover:border-[#176B9A]/50 dark:hover:border-[#20B8C5]/50"
                 >
-                  <Icon className="w-5 h-5 text-[#176B9A] dark:text-[#20B8C5]" />
-                  <h3 className="mt-3.5 text-base font-semibold text-slate-900 dark:text-white">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {pillar.desc}
-                  </p>
+                  {/* Photo or Placeholder */}
+                  <div className="aspect-[4/3] w-full bg-slate-200/70 dark:bg-[#0E182B] border-b border-slate-200 dark:border-white/10 flex flex-col items-center justify-center p-4 text-center">
+                    {hasPhoto ? (
+                      <img
+                        src={teacher.photoUrl}
+                        alt={pickText(teacher.name, language)}
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setFailedTeacherIds((prev) => ({ ...prev, [teacher.id]: true }))
+                        }
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <>
+                        <div className="w-12 h-12 rounded-full border border-slate-300 dark:border-[#20B8C5]/30 bg-white dark:bg-[#131F35] flex items-center justify-center text-[#176B9A] dark:text-[#20B8C5]">
+                          <User className="w-5 h-5" />
+                        </div>
+                        <span className="mt-2.5 font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                          {pickText(LANDING_TEACHERS_COPY.photoLabel, language)}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Name, Qualification, Experience */}
+                  <div className="p-5 space-y-2.5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <p className="text-xs font-semibold text-[#176B9A] dark:text-[#20B8C5]">
+                        {pickText(teacher.subject, language)}
+                      </p>
+                      <h3 className="mt-1 text-base font-bold text-slate-900 dark:text-white font-display">
+                        {pickText(teacher.name, language)}
+                      </h3>
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-200/80 dark:border-white/10 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                      <p>
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">
+                          {pickText(LANDING_TEACHERS_COPY.qualificationLabel, language)}{' '}
+                        </span>
+                        {pickText(teacher.qualification, language)}
+                      </p>
+                      <p className="flex items-center gap-1.5 font-medium text-[#F97316] tabular-nums">
+                        <Award className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {pickText(LANDING_TEACHERS_COPY.experienceLabel, language)}{' '}
+                          {pickText(teacher.experience, language)}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
                 </div>
               );
             })}
@@ -374,330 +635,116 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* E. How It Works Section */}
-      <section className="py-16 bg-white dark:bg-[#101827]">
+      {/* SECTION 7: STUDENT SUCCESS STORIES */}
+      <section className="py-14 sm:py-18 bg-slate-50 dark:bg-[#0E172B]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mb-10">
+          <div className="text-center max-w-2xl mx-auto mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-              How It Works
+              {pickText(LANDING_STORIES_COPY.heading, language)}
             </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              Start structured preparation in four clear steps.
+            <p className="mt-2.5 text-sm text-slate-600 dark:text-slate-300">
+              {pickText(LANDING_STORIES_COPY.subtitle, language)}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {journeySteps.map((item) => (
-              <div
-                key={item.step}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-[#F5F7FB] dark:bg-[#172235] p-6"
-              >
-                <p className="text-xs font-mono font-semibold text-[#176B9A] dark:text-[#20B8C5] tabular-nums">
-                  Step {item.step}
-                </p>
-                <h3 className="mt-2.5 text-base font-semibold text-slate-900 dark:text-white">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {item.desc}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {LANDING_STORIES.map((story) => {
+              const hasPhoto = Boolean(story.photoUrl) && !failedStoryIds[story.id];
+              return (
+                <div
+                  key={story.id}
+                  className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#131F35] p-6 flex flex-col justify-between gap-5"
+                >
+                  <div>
+                    <Quote className="w-6 h-6 text-[#176B9A] dark:text-[#20B8C5] opacity-80" />
+                    <p className="mt-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                      {pickText(story.quote, language)}
+                    </p>
+                  </div>
 
-      {/* F. Teacher Showcase Section */}
-      <section className="py-16 bg-[#F5F7FB] dark:bg-[#0D1523]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-                {copy.teachersHeading}
-              </h2>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                Sample faculty profiles demonstrating subject specialization across Medical, Engineering, University, and HSC tracks.
-              </p>
-            </div>
-            <Link
-              to="/teachers"
-              className="text-sm font-semibold text-[#176B9A] dark:text-[#20B8C5] hover:underline whitespace-nowrap shrink-0"
-            >
-              Meet all instructors
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {INSTRUCTORS.map((ins) => (
-              <Link
-                key={ins.id}
-                to={`/teachers/${ins.id}`}
-                className="group rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#172235] p-5 flex flex-col justify-between hover:border-[#176B9A] dark:hover:border-[#20B8C5]/60 transition-colors"
-              >
-                <div>
-                  <div className="flex items-center gap-3.5">
-                    {ins.avatarUrl ? (
+                  <div className="pt-4 border-t border-slate-100 dark:border-white/10 flex items-center gap-3">
+                    {hasPhoto ? (
                       <img
-                        src={ins.avatarUrl}
-                        alt={ins.name}
+                        src={story.photoUrl}
+                        alt={pickText(story.studentName, language)}
                         referrerPolicy="no-referrer"
-                        className="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-white/10 shrink-0"
+                        onError={() =>
+                          setFailedStoryIds((prev) => ({ ...prev, [story.id]: true }))
+                        }
+                        className="w-11 h-11 rounded-full object-cover border border-slate-200 dark:border-white/15 shrink-0"
                       />
                     ) : (
-                      <div className="w-12 h-12 rounded-xl bg-[#176B9A]/15 text-[#176B9A] dark:bg-[#20B8C5]/15 dark:text-[#20B8C5] flex items-center justify-center font-semibold text-sm shrink-0">
-                        {ins.initials}
+                      <div className="w-11 h-11 rounded-full border border-slate-300 dark:border-[#20B8C5]/30 bg-slate-100 dark:bg-[#0B1324] flex items-center justify-center text-[10px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                        {pickText(LANDING_STORIES_COPY.photoLabel, language)}
                       </div>
                     )}
                     <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate group-hover:text-[#176B9A] dark:group-hover:text-[#20B8C5]">
-                        {ins.name}
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                        {language === 'bn' ? ins.subjectBn : ins.subjectEn} · {ins.experienceYears} yrs
+                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                        {pickText(story.studentName, language)}
+                      </p>
+                      <p className="text-xs font-semibold text-[#F97316] truncate">
+                        {pickText(story.achievement, language)}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {pickText(story.batch, language)}
                       </p>
                     </div>
                   </div>
-                  <p className="mt-3 text-xs font-medium text-[#176B9A] dark:text-[#20B8C5]">
-                    {ins.institution}
-                  </p>
-                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
-                    {ins.bio}
-                  </p>
                 </div>
-                <p className="mt-4 pt-3 border-t border-slate-100 dark:border-white/10 text-xs text-slate-500 flex items-center justify-between">
-                  <span>View profile & courses</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </p>
-              </Link>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* G. Results & Achievements Showcase (Clearly Labeled Sample/Placeholder) */}
-      <section id="results" className="py-16 bg-white dark:bg-[#101827]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                Sample Demo Showcase · Placeholder Structure for Future Verified Results
-              </p>
-              <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-                {copy.resultsHeading}
-              </h2>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-                Preview how verified student achievements and cohort benchmarks will appear once reviewed and published by academic administrators.
-              </p>
-            </div>
-            <Link
-              to="/results"
-              className="text-sm font-semibold text-[#176B9A] dark:text-[#20B8C5] hover:underline whitespace-nowrap shrink-0"
-            >
-              Open results showcase
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {DEMO_RESULTS_SHOWCASE.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-[#F5F7FB] dark:bg-[#172235] p-5 flex flex-col justify-between"
-              >
-                <div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {item.year} · {TRACK_LABELS[item.track].shortEn}
-                  </p>
-                  <h3 className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
-                    {item.sampleLearnerLabel}
-                  </h3>
-                  <p className="mt-2 text-xs font-medium text-[#176B9A] dark:text-[#20B8C5]">
-                    {item.achievementSummary}
-                  </p>
-                  <p className="mt-2 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {item.note}
-                  </p>
-                </div>
-                <p className="mt-4 pt-3 border-t border-slate-200/80 dark:border-white/10 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  {item.verificationStatus}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* H. Free Learning Resources Section */}
-      <section id="resources" className="py-16 bg-[#F5F7FB] dark:bg-[#0D1523]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-                Free Learning Resources
-              </h2>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-                Sample PDF study guides, preview video walkthroughs, interactive MCQ practice, and admission roadmaps.
-              </p>
-            </div>
-            <Link
-              to="/resources"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#176B9A] hover:bg-[#135982] text-white px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
-            >
-              <span>Explore Free Resources</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {FREE_RESOURCES.slice(0, 3).map((res) => (
-              <Link
-                key={res.id}
-                to={`/resources?category=${encodeURIComponent(res.category)}`}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#172235] p-5 hover:border-[#176B9A] dark:hover:border-[#20B8C5]/60 transition-colors flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span>{res.category} · {res.type}</span>
-                    {res.type === 'Video' ? (
-                      <PlayCircle className="w-4 h-4 text-[#176B9A] dark:text-[#20B8C5]" />
-                    ) : res.type === 'MCQ Practice' ? (
-                      <BookOpen className="w-4 h-4 text-[#8A68E8]" />
-                    ) : (
-                      <FileText className="w-4 h-4 text-[#20B8C5]" />
-                    )}
-                  </div>
-                  <h3 className="mt-2.5 text-base font-semibold text-slate-900 dark:text-white">
-                    {language === 'bn' ? res.titleBn : res.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {res.summary}
-                  </p>
-                </div>
-                <p className="mt-4 pt-3 border-t border-slate-100 dark:border-white/10 text-xs font-medium text-[#176B9A] dark:text-[#20B8C5]">
-                  {res.durationOrPages}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* I. Student Testimonials Section (Clearly Labeled Sample Feedback) */}
-      <section className="py-16 bg-white dark:bg-[#101827]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-10">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Sample Student Feedback · Demo Experience Preview
-            </p>
-            <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-              How Students Experience Structured Prep
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {DEMO_TESTIMONIALS.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-xl border border-slate-200 dark:border-white/10 bg-[#F5F7FB] dark:bg-[#172235] p-5 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center gap-1 text-amber-500">
-                    {Array.from({ length: item.rating }).map((_, idx) => (
-                      <Star key={idx} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
-                  <p className="mt-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                    "{item.quote}"
-                  </p>
-                </div>
-                <div className="mt-4 pt-3 border-t border-slate-200/80 dark:border-white/10">
-                  <p className="text-xs font-semibold text-slate-900 dark:text-white">{item.studentLabel}</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">{item.cohortLabel}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* J. FAQ Section */}
-      <section id="faq" className="py-16 bg-[#F5F7FB] dark:bg-[#0D1523]">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* SECTION 8: FAQ */}
+      <section id="faq" className="py-14 sm:py-18 bg-white dark:bg-[#0B1324]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-                Frequently Asked Questions
+                {pickText(LANDING_FAQ_COPY.heading, language)}
               </h2>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                Clear answers about courses, recorded classes, model tests, mobile access, and enrollment.
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                {pickText(LANDING_FAQ_COPY.subtitle, language)}
               </p>
             </div>
             <Link
               to="/faq"
               className="text-sm font-semibold text-[#176B9A] dark:text-[#20B8C5] hover:underline whitespace-nowrap shrink-0"
             >
-              Open full FAQ page
+              {pickText(LANDING_FAQ_COPY.viewAll, language)}
             </Link>
           </div>
 
-          <div className="divide-y divide-slate-200 dark:divide-white/10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#172235]">
-            {FAQ_ITEMS.map((faq, idx) => {
-              const isOpen = openFaq === idx;
+          <div className="divide-y divide-slate-200 dark:divide-white/10 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#131F35]">
+            {LANDING_FAQS.map((faq) => {
+              const isOpen = openFaqId === faq.id;
               return (
-                <div key={faq.q} className="p-5">
+                <div key={faq.id} className="p-5">
                   <button
                     type="button"
                     aria-expanded={isOpen}
-                    onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
+                    onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                    className="w-full flex items-center justify-between gap-4 text-left cursor-pointer min-h-[40px]"
                   >
-                    <span className="text-sm font-semibold text-slate-900 dark:text-white">{faq.q}</span>
+                    <span className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white font-display">
+                      {pickText(faq.question, language)}
+                    </span>
                     <ChevronDown
-                      className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 ${
+                      className={`w-4 h-4 text-[#176B9A] dark:text-[#20B8C5] shrink-0 transition-transform duration-200 ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {faq.a}
+                    <p className="mt-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {pickText(faq.answer, language)}
                     </p>
                   )}
                 </div>
               );
             })}
-          </div>
-        </div>
-      </section>
-
-      {/* K. Final Conversion CTA Section */}
-      <section className="py-16 bg-white dark:bg-[#101827]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-[#F5F7FB] dark:bg-[#172235] p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold text-[#176B9A] dark:text-[#20B8C5]">
-                EDUVERSE · Your Future. Your Campus.
-              </p>
-              <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white text-balance font-display">
-                Your Preparation Deserves a Better Platform.
-              </h2>
-              <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Explore structured admission courses, try sample timed MCQ assessments, or create a free demo student account to experience the learning workspace.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link
-                to="/courses"
-                className="rounded-lg bg-[#176B9A] hover:bg-[#135982] text-white px-5 py-3 text-sm font-semibold transition-colors whitespace-nowrap"
-              >
-                Explore Courses
-              </Link>
-              <Link
-                to="/register"
-                className="rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#101827] px-5 py-3 text-sm font-medium text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-white/5 transition-colors whitespace-nowrap"
-              >
-                Create Free Account
-              </Link>
-            </div>
           </div>
         </div>
       </section>

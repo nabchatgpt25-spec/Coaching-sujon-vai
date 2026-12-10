@@ -2,14 +2,15 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Plus Jakarta Sans", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Hind Siliguri", "Noto Sans Bengali", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", "Hind Siliguri", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-navy-primary: #101827;
-  --color-navy-secondary: #172235;
+  --color-navy-primary: #0b1324;
+  --color-navy-secondary: #131f35;
   --color-ocean-primary: #176b9a;
   --color-cyan-accent: #20b8c5;
+  --color-orange-accent: #f97316;
   --color-violet-accent: #8a68e8;
   --color-light-canvas: #f5f7fb;
   --color-light-surface: #ffffff;
@@ -25,9 +26,9 @@
 }
 
 .dark {
-  --bg-canvas: #101827;
-  --bg-surface: #172235;
-  --bg-elevated: #1d2a40;
+  --bg-canvas: #0b1324;
+  --bg-surface: #131f35;
+  --bg-elevated: #1a2944;
   --border-hairline: rgba(255, 255, 255, 0.08);
   --text-primary: #f8fafc;
   --text-muted: #94a3b8;

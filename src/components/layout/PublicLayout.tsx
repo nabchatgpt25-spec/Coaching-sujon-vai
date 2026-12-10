@@ -1,370 +1,267 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  ArrowRight,
-  BookOpen,
-  ChevronDown,
-  FileText,
-  GraduationCap,
+  ExternalLink,
   Languages,
+  Mail,
+  MapPin,
   Menu,
+  MessageCircle,
   Moon,
-  Search,
+  Phone,
   Sun,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { COURSES, FREE_RESOURCES, INSTRUCTORS } from '../../data/demoData';
-import { Dropdown, Modal } from '../ui/Overlays';
+import {
+  LANDING_FOOTER,
+  LANDING_NAV_COPY,
+  pickText,
+} from '../../data/landingData';
+import { Modal } from '../ui/Overlays';
 
 type LegalPolicyKey = 'privacy' | 'terms' | 'refund' | null;
 
 const LEGAL_COPY: Record<
   Exclude<LegalPolicyKey, null>,
-  { title: string; updated: string; sections: { heading: string; body: string }[] }
+  {
+    title: { bn: string; en: string };
+    updated: { bn: string; en: string };
+    sections: { heading: { bn: string; en: string }; body: { bn: string; en: string } }[];
+  }
 > = {
   privacy: {
-    title: 'Privacy Policy (Platform Preview Draft)',
-    updated: 'Draft Preview · Phase 1 Public Architecture',
+    title: { bn: 'গোপনীয়তা নীতি (প্রিভিউ)', en: 'Privacy Policy (Preview Draft)' },
+    updated: { bn: 'প্রিভিউ সংস্করণ · ব্রাউজার লোকাল স্টোরেজ', en: 'Preview Draft · Local Browser Storage' },
     sections: [
       {
-        heading: '1. Demo Environment Notice',
-        body: 'In this Phase 1 frontend preview, any profile or study preferences entered are stored locally in your browser via localStorage. No real personal data is transmitted to external servers.',
+        heading: { bn: '১. ডেমো পরিবেশ নির্দেশিকা', en: '1. Demo Environment Notice' },
+        body: {
+          bn: 'বর্তমান প্রিভিউ সংস্করণে প্রোফাইল ও অনুশীলন তথ্য আপনার ব্রাউজারের localStorage-এ সংরক্ষিত থাকে। কোনো ব্যক্তিগত তথ্য বাইরের সার্ভারে পাঠানো হয় না।',
+          en: 'In this preview, profile and study progress are saved locally in your browser via localStorage.',
+        },
       },
       {
-        heading: '2. Planned Account & Academic Data Handling',
-        body: 'When authentication and database services are connected in production, student identity, enrolled courses, exam submissions, and analytics will be stored with strict role-based access controls.',
-      },
-      {
-        heading: '3. Privacy Controls',
-        body: 'Students will be able to hide their public rank on batch leaderboards and request profile updates or account support once official support channels are configured.',
+        heading: { bn: '২. একাডেমিক তথ্য ব্যবহার', en: '2. Academic Data Usage' },
+        body: {
+          bn: 'ভর্তি হওয়া কোর্স, পরীক্ষার ফলাফল এবং স্টাডি প্ল্যানার টাস্ক শুধুমাত্র শিক্ষার্থীর পোর্টাল অভিজ্ঞতা দেখানোর জন্য ব্যবহৃত হয়।',
+          en: 'Course unlocks, exam scores, and study tasks are used solely to power the student portal experience.',
+        },
       },
     ],
   },
   terms: {
-    title: 'Terms & Conditions (Platform Preview Draft)',
-    updated: 'Draft Preview · Phase 1 Public Architecture',
+    title: { bn: 'শর্তাবলি (প্রিভিউ)', en: 'Terms & Conditions (Preview Draft)' },
+    updated: { bn: 'প্রিভিউ সংস্করণ', en: 'Preview Draft' },
     sections: [
       {
-        heading: '1. Educational Use & Content Access',
-        body: 'EDUVERSE course previews, model tests, and study materials are structured for personal academic preparation. Redistribution or commercial mirroring of lessons and test banks is prohibited.',
+        heading: { bn: '১. শিক্ষাগত ব্যবহার', en: '1. Educational Use' },
+        body: {
+          bn: 'EDUVERSE-এর সকল লেসন, পিডিএফ নোট এবং মডেল টেস্ট ব্যক্তিগত পরীক্ষার প্রস্তুতির জন্য নির্ধারিত।',
+          en: 'All EDUVERSE lessons, PDF notes, and model tests are intended for personal academic preparation.',
+        },
       },
       {
-        heading: '2. Demo Showcase Disclaimer',
-        body: 'Metrics, sample student feedback, sample faculty cards, and showcase results displayed in Phase 1 are clearly labeled demo placeholders illustrating the platform structure.',
-      },
-      {
-        heading: '3. Examination Integrity',
-        body: 'Official timed exams apply standardized negative marking and submission deadlines. Automated attempts or sharing active exam keys violates academic conduct guidelines.',
+        heading: { bn: '২. পরীক্ষার নিয়মাবলি', en: '2. Examination Integrity' },
+        body: {
+          bn: 'টাইমড মডেল টেস্টে নির্ধারিত সময়সীমা ও -০.২৫ নেগেটিভ মার্কিং প্রযোজ্য থাকে।',
+          en: 'Timed model tests enforce standard duration limits and -0.25 negative marking.',
+        },
       },
     ],
   },
   refund: {
-    title: 'Refund Policy (Platform Preview Draft)',
-    updated: 'Draft Preview · Pending Payment Gateway Integration',
+    title: { bn: 'রিফান্ড নীতি (প্রিভিউ)', en: 'Refund Policy (Preview Draft)' },
+    updated: { bn: 'পেমেন্ট গেটওয়ে সংযুক্তির পূর্বে প্রিভিউ', en: 'Pending Payment Gateway Integration' },
     sections: [
       {
-        heading: '1. No Live Payments in Current Preview',
-        body: 'Real payment processing (SSLCommerz, bKash, Nagad) is not yet active. Unlocking courses in this preview uses local demo state with zero financial charge.',
-      },
-      {
-        heading: '2. Planned Verified Refund Guidelines',
-        body: 'Upon launch of paid batches, transparent eligibility windows for duplicate transactions or verified technical access issues will be published prior to checkout.',
+        heading: { bn: '১. বর্তমান ডেমো মোড', en: '1. No Live Checkout Yet' },
+        body: {
+          bn: 'এই প্রিভিউ সংস্করণে কোনো অনলাইন পেমেন্ট কাটা হয় না। কোর্স আনলক করা সম্পূর্ণ ডেমো অবস্থায় কাজ করে।',
+          en: 'No real payment checkout is active in this preview. Unlocking a course runs in local demo mode at zero cost.',
+        },
       },
     ],
   },
 };
 
 export function PublicLayout({ children }: { children: React.ReactNode }) {
-  const { theme, toggleTheme, language, toggleLanguage, copy } = useApp();
+  const { theme, toggleTheme, language, toggleLanguage } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [activePolicy, setActivePolicy] = useState<LegalPolicyKey>(null);
 
   const location = useLocation();
-  const navigate = useNavigate();
 
-  // Scroll to top on route change
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo(0, 0);
     setMobileOpen(false);
   }, [location.pathname, location.search]);
 
-  // Keyboard shortcut Cmd/Ctrl + K for public search
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setSearchOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const matchedCourses = COURSES.filter(
-      (c) =>
-        !q ||
-        c.title.toLowerCase().includes(q) ||
-        c.subtitle.toLowerCase().includes(q) ||
-        c.track.toLowerCase().includes(q) ||
-        c.subjectTags.some((tag) => tag.toLowerCase().includes(q))
-    ).slice(0, 4);
-
-    const matchedTeachers = INSTRUCTORS.filter(
-      (t) =>
-        !q ||
-        t.name.toLowerCase().includes(q) ||
-        t.subjectEn.toLowerCase().includes(q) ||
-        t.subjectBn.toLowerCase().includes(q)
-    ).slice(0, 3);
-
-    const matchedResources = FREE_RESOURCES.filter(
-      (r) =>
-        !q ||
-        r.title.toLowerCase().includes(q) ||
-        r.category.toLowerCase().includes(q) ||
-        r.type.toLowerCase().includes(q)
-    ).slice(0, 3);
-
-    return { matchedCourses, matchedTeachers, matchedResources };
-  }, [searchQuery]);
-
-  const isTrackActive = (track: string) =>
-    location.pathname === '/courses' && new URLSearchParams(location.search).get('track') === track;
-
   const navLinkClass = (active: boolean) =>
-    `transition-colors whitespace-nowrap shrink-0 text-[13px] font-medium ${
+    `relative py-1 text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
       active
         ? 'text-[#176B9A] dark:text-[#20B8C5] font-semibold'
         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
     }`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F7FB] text-slate-900 dark:bg-[#101827] dark:text-slate-100 transition-colors">
-      {/* Public Navigation Bar */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-white/10 bg-white/90 dark:bg-[#101827]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Logo */}
+    <div className="min-h-screen flex flex-col bg-[#F5F7FB] text-slate-900 dark:bg-[#0B1324] dark:text-slate-100 transition-colors overflow-x-hidden">
+      {/* Section 1: Sticky Navbar */}
+      <header className="sticky top-0 z-40 h-16 border-b border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#0B1324]/95 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-8">
+          {/* Zone 1: Brand Wordmark */}
           <Link
             to="/"
-            className="text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 font-display focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B8C5] rounded"
+            className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 font-display focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B8C5] rounded"
           >
-            EDUVERSE
+            <span className="text-[#176B9A] dark:text-[#20B8C5]">EDU</span>VERSE
           </Link>
 
-          {/* Desktop Navigation: Full inline links on xl+, grouped Admissions dropdown on lg */}
-          <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-4 xl:gap-5 min-w-0">
+          {/* Zone 2: Primary Desktop Navigation */}
+          <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-7">
             <NavLink to="/" end className={({ isActive }) => navLinkClass(isActive)}>
-              {copy.navHome}
+              {pickText(LANDING_NAV_COPY.home, language)}
             </NavLink>
-            <NavLink
-              to="/courses"
-              className={({ isActive }) =>
-                navLinkClass(isActive && !new URLSearchParams(location.search).get('track'))
-              }
-            >
-              {copy.navCourses}
-            </NavLink>
-
-            {/* Full Track Links on xl+ */}
-            <div className="hidden xl:flex items-center gap-5">
-              <Link to="/courses?track=medical" className={navLinkClass(isTrackActive('medical'))}>
-                {copy.navMedical}
-              </Link>
-              <Link to="/courses?track=engineering" className={navLinkClass(isTrackActive('engineering'))}>
-                {copy.navEngineering}
-              </Link>
-              <Link to="/courses?track=university" className={navLinkClass(isTrackActive('university'))}>
-                {copy.navUniversity}
-              </Link>
-            </div>
-
-            {/* Compact Admissions Dropdown on lg (1024–1279px) so nothing ever wraps or overflows */}
-            <div className="xl:hidden">
-              <Dropdown
-                align="left"
-                trigger={
-                  <button
-                    type="button"
-                    className={`inline-flex items-center gap-1 cursor-pointer ${navLinkClass(
-                      isTrackActive('medical') || isTrackActive('engineering') || isTrackActive('university')
-                    )}`}
-                  >
-                    <span>Admissions</span>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </button>
-                }
-              >
-                {(close) => (
-                  <div className="p-1.5 space-y-0.5 text-sm">
-                    <Link
-                      to="/courses?track=medical"
-                      onClick={close}
-                      className="block rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
-                    >
-                      {copy.navMedical}
-                    </Link>
-                    <Link
-                      to="/courses?track=engineering"
-                      onClick={close}
-                      className="block rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
-                    >
-                      {copy.navEngineering}
-                    </Link>
-                    <Link
-                      to="/courses?track=university"
-                      onClick={close}
-                      className="block rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
-                    >
-                      {copy.navUniversity}
-                    </Link>
-                    <Link
-                      to="/courses?track=hsc"
-                      onClick={close}
-                      className="block rounded-lg px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
-                    >
-                      HSC Academic
-                    </Link>
-                  </div>
-                )}
-              </Dropdown>
-            </div>
-
-            <NavLink to="/teachers" className={({ isActive }) => navLinkClass(isActive)}>
-              {copy.navTeachers}
+            <NavLink to="/courses" className={({ isActive }) => navLinkClass(isActive)}>
+              {pickText(LANDING_NAV_COPY.courses, language)}
             </NavLink>
             <NavLink to="/results" className={({ isActive }) => navLinkClass(isActive)}>
-              {copy.navResults}
+              {pickText(LANDING_NAV_COPY.results, language)}
             </NavLink>
-            <NavLink to="/resources" className={({ isActive }) => navLinkClass(isActive)}>
-              {copy.navResources}
-            </NavLink>
-            <NavLink to="/about" className={({ isActive }) => navLinkClass(isActive)}>
-              {copy.navAbout}
+            <NavLink to="/teachers" className={({ isActive }) => navLinkClass(isActive)}>
+              {pickText(LANDING_NAV_COPY.teachers, language)}
             </NavLink>
           </nav>
 
-          {/* Right Side Actions: Search icon, Login, Get Started / Enroll Now */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Zone 3: Language Toggle, Login, Enroll & Mobile Hamburger */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search courses, teachers, and resources"
-              title="Search (⌘K)"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              onClick={toggleLanguage}
+              aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#131F35] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#20B8C5]/60 transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[36px]"
             >
-              <Search className="w-4 h-4" />
+              <Languages className="w-3.5 h-3.5 text-[#176B9A] dark:text-[#20B8C5] shrink-0" />
+              <span>{language === 'bn' ? LANDING_NAV_COPY.langSwitchToEn : LANDING_NAV_COPY.langSwitchToBn}</span>
             </button>
 
             <Link
               to="/login"
-              className="hidden sm:inline-flex items-center justify-center rounded-lg px-3 py-2 text-[13px] font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
             >
-              {copy.navLogin}
+              {pickText(LANDING_NAV_COPY.login, language)}
             </Link>
 
             <Link
               to="/register"
-              className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#176B9A] hover:bg-[#135982] text-white px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B8C5]"
+              className="inline-flex items-center justify-center rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white px-3 sm:px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]/60"
             >
-              {copy.navEnroll}
-            </Link>
-
-            <Link
-              to="/register"
-              className="sm:hidden inline-flex items-center justify-center rounded-lg bg-[#176B9A] hover:bg-[#135982] text-white px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
-            >
-              Enroll
+              {pickText(LANDING_NAV_COPY.enroll, language)}
             </Link>
 
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              aria-label="Toggle navigation menu"
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 cursor-pointer"
+              aria-expanded={mobileOpen}
+              aria-label={
+                mobileOpen
+                  ? pickText(LANDING_NAV_COPY.closeMenuLabel, language)
+                  : pickText(LANDING_NAV_COPY.menuLabel, language)
+              }
+              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#131F35] text-slate-700 dark:text-slate-200 cursor-pointer shrink-0"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile & Tablet Navigation Drawer */}
+        {/* Mobile Hamburger Drawer */}
         {mobileOpen && (
-          <div className="lg:hidden border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#172235] px-4 py-5 space-y-4 max-h-[80vh] overflow-y-auto">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-sm font-medium">
-              <Link to="/" className="py-2.5 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
-                {copy.navHome}
+          <div className="md:hidden border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#111C33] px-4 py-5 space-y-4 max-h-[82vh] overflow-y-auto shadow-xl">
+            <nav aria-label="Mobile Navigation" className="grid grid-cols-1 gap-1 text-sm font-medium">
+              <Link
+                to="/"
+                className="py-2.5 px-3 rounded-lg text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/5"
+              >
+                {pickText(LANDING_NAV_COPY.home, language)}
               </Link>
-              <Link to="/courses" className="py-2.5 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
-                {copy.navCourses}
+              <Link
+                to="/courses"
+                className="py-2.5 px-3 rounded-lg text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/5"
+              >
+                {pickText(LANDING_NAV_COPY.courses, language)}
               </Link>
-              <Link to="/courses?track=medical" className="py-2.5 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
-                {copy.navMedical}
+              <Link
+                to="/results"
+                className="py-2.5 px-3 rounded-lg text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/5"
+              >
+                {pickText(LANDING_NAV_COPY.results, language)}
               </Link>
-              <Link to="/courses?track=engineering" className="py-2.5 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
-                {copy.navEngineering}
+              <Link
+                to="/teachers"
+                className="py-2.5 px-3 rounded-lg text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/5"
+              >
+                {pickText(LANDING_NAV_COPY.teachers, language)}
               </Link>
-              <Link to="/courses?track=university" className="py-2.5 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
-                {copy.navUniversity}
+              <div className="my-1 border-t border-slate-200 dark:border-white/10" />
+              <Link
+                to="/resources"
+                className="py-2 px-3 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 text-xs"
+              >
+                {pickText(LANDING_NAV_COPY.resources, language)}
               </Link>
-              <Link to="/teachers" className="py-2.5 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
-                {copy.navTeachers}
+              <Link
+                to="/about"
+                className="py-2 px-3 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 text-xs"
+              >
+                {pickText(LANDING_NAV_COPY.about, language)}
               </Link>
-              <Link to="/results" className="py-2.5 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
-                {copy.navResults}
+              <Link
+                to="/contact"
+                className="py-2 px-3 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 text-xs"
+              >
+                {pickText(LANDING_NAV_COPY.contact, language)}
               </Link>
-              <Link to="/resources" className="py-2.5 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
-                {copy.navResources}
+              <Link
+                to="/faq"
+                className="py-2 px-3 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 text-xs"
+              >
+                {pickText(LANDING_NAV_COPY.faq, language)}
               </Link>
-              <Link to="/about" className="py-2.5 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
-                {copy.navAbout}
+              <Link
+                to="/dashboard"
+                className="py-2.5 px-3 rounded-lg text-[#176B9A] dark:text-[#20B8C5] font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
+              >
+                {pickText(LANDING_NAV_COPY.portal, language)}
               </Link>
-              <Link to="/contact" className="py-2.5 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
-                Contact Us
-              </Link>
-              <Link to="/faq" className="py-2.5 px-3 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
-                FAQ
-              </Link>
-              <Link to="/dashboard" className="py-2.5 px-3 rounded-lg text-[#176B9A] dark:text-[#20B8C5] font-semibold hover:bg-slate-100 dark:hover:bg-white/5">
-                {copy.ctaPortal}
-              </Link>
-            </div>
+            </nav>
 
             <div className="pt-3 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
-                >
-                  {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-                  <span>{theme === 'dark' ? 'Light' : 'Dark Navy'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleLanguage}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
-                >
-                  <Languages className="w-3.5 h-3.5" />
-                  <span>{language === 'en' ? 'বাংলা' : 'EN'}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                <span>
+                  {theme === 'dark'
+                    ? pickText(LANDING_NAV_COPY.themeLight, language)
+                    : pickText(LANDING_NAV_COPY.themeDark, language)}
+                </span>
+              </button>
+
               <div className="flex items-center gap-2">
                 <Link
                   to="/login"
                   className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-white/15 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200"
                 >
-                  {copy.navLogin}
+                  {pickText(LANDING_NAV_COPY.login, language)}
                 </Link>
                 <Link
                   to="/register"
-                  className="inline-flex items-center justify-center rounded-lg bg-[#176B9A] text-white px-4 py-2 text-xs font-semibold"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#F97316] text-white px-4 py-2 text-xs font-semibold"
                 >
-                  Enroll Now
+                  {pickText(LANDING_NAV_COPY.enroll, language)}
                 </Link>
               </div>
             </div>
@@ -372,234 +269,242 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 min-w-0">{children}</main>
 
-      {/* Public Footer */}
-      <footer className="border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1523]">
+      {/* Section 9: Footer (Phone, WhatsApp, Address, Social Links) */}
+      <footer id="contact-footer" className="border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#070D19]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
+            {/* Brand + Toggles */}
             <div className="space-y-3">
-              <p className="text-lg font-bold tracking-tight text-slate-900 dark:text-white font-display">
-                EDUVERSE
+              <p className="text-xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
+                <span className="text-[#176B9A] dark:text-[#20B8C5]">EDU</span>VERSE
               </p>
               <p className="text-sm font-medium text-[#176B9A] dark:text-[#20B8C5]">
-                Your Future. Your Campus.
+                {pickText(LANDING_FOOTER.tagline, language)}
               </p>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Structured Medical, Engineering, University, and HSC preparation built for students across Bangladesh.
+                {pickText(LANDING_FOOTER.description, language)}
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleLanguage}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Languages className="w-3.5 h-3.5 text-[#20B8C5]" />
+                  <span>{language === 'bn' ? 'English' : 'বাংলা'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={toggleTheme}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-                  <span>{theme === 'dark' ? 'Light Mode' : 'Dark Navy'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleLanguage}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Languages className="w-3.5 h-3.5" />
-                  <span>{language === 'en' ? 'বাংলা লেবেল' : 'English'}</span>
+                  <span>
+                    {theme === 'dark'
+                      ? pickText(LANDING_NAV_COPY.themeLight, language)
+                      : pickText(LANDING_NAV_COPY.themeDark, language)}
+                  </span>
                 </button>
               </div>
             </div>
 
+            {/* Quick Links */}
             <div>
-              <p className="text-xs font-semibold text-slate-900 dark:text-white mb-3">Quick Links</p>
-              <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
-                <li><Link to="/" className="hover:text-slate-900 dark:hover:text-white">Home</Link></li>
-                <li><Link to="/courses" className="hover:text-slate-900 dark:hover:text-white">Course Marketplace</Link></li>
-                <li><Link to="/teachers" className="hover:text-slate-900 dark:hover:text-white">Faculty Showcase</Link></li>
-                <li><Link to="/results" className="hover:text-slate-900 dark:hover:text-white">Results Showcase</Link></li>
-                <li><Link to="/resources" className="hover:text-slate-900 dark:hover:text-white">Free Resources</Link></li>
-                <li><Link to="/about" className="hover:text-slate-900 dark:hover:text-white">About EDUVERSE</Link></li>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white mb-3.5">
+                {pickText(LANDING_FOOTER.quickLinksTitle, language)}
+              </p>
+              <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
+                <li>
+                  <Link to="/" className="hover:text-[#176B9A] dark:hover:text-[#20B8C5] transition-colors">
+                    {pickText(LANDING_NAV_COPY.home, language)}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/courses" className="hover:text-[#176B9A] dark:hover:text-[#20B8C5] transition-colors">
+                    {pickText(LANDING_NAV_COPY.courses, language)}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/results" className="hover:text-[#176B9A] dark:hover:text-[#20B8C5] transition-colors">
+                    {pickText(LANDING_NAV_COPY.results, language)}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/teachers" className="hover:text-[#176B9A] dark:hover:text-[#20B8C5] transition-colors">
+                    {pickText(LANDING_NAV_COPY.teachers, language)}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/resources" className="hover:text-[#176B9A] dark:hover:text-[#20B8C5] transition-colors">
+                    {pickText(LANDING_NAV_COPY.resources, language)}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/dashboard" className="hover:text-[#176B9A] dark:hover:text-[#20B8C5] transition-colors">
+                    {pickText(LANDING_NAV_COPY.portal, language)}
+                  </Link>
+                </li>
               </ul>
             </div>
 
+            {/* Contact: Phone, WhatsApp, Address */}
             <div>
-              <p className="text-xs font-semibold text-slate-900 dark:text-white mb-3">Academic Tracks</p>
-              <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
-                <li><Link to="/courses?track=medical" className="hover:text-slate-900 dark:hover:text-white">Medical Admission</Link></li>
-                <li><Link to="/courses?track=engineering" className="hover:text-slate-900 dark:hover:text-white">Engineering Admission</Link></li>
-                <li><Link to="/courses?track=university" className="hover:text-slate-900 dark:hover:text-white">University Admission (DU / GST)</Link></li>
-                <li><Link to="/courses?track=hsc" className="hover:text-slate-900 dark:hover:text-white">HSC Academic Programs</Link></li>
-                <li><Link to="/dashboard" className="hover:text-slate-900 dark:hover:text-white">Demo Student Portal</Link></li>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white mb-3.5">
+                {pickText(LANDING_FOOTER.contactTitle, language)}
+              </p>
+              <ul className="space-y-3 text-sm text-slate-600 dark:text-slate-400">
+                <li className="flex items-start gap-2.5">
+                  <Phone className="w-4 h-4 text-[#F97316] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <span className="block text-[11px] text-slate-500">
+                      {pickText(LANDING_FOOTER.phoneLabel, language)}
+                    </span>
+                    <span className="font-mono text-xs sm:text-sm text-slate-800 dark:text-slate-200 break-words">
+                      {LANDING_FOOTER.phoneValue}
+                    </span>
+                  </div>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <MessageCircle className="w-4 h-4 text-[#20B8C5] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <span className="block text-[11px] text-slate-500">
+                      {pickText(LANDING_FOOTER.whatsappLabel, language)}
+                    </span>
+                    <span className="font-mono text-xs sm:text-sm text-slate-800 dark:text-slate-200 break-words">
+                      {LANDING_FOOTER.whatsappValue}
+                    </span>
+                  </div>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Mail className="w-4 h-4 text-[#20B8C5] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <span className="block text-[11px] text-slate-500">
+                      {pickText(LANDING_FOOTER.emailLabel, language)}
+                    </span>
+                    <span className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 break-all">
+                      {LANDING_FOOTER.emailValue}
+                    </span>
+                  </div>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <MapPin className="w-4 h-4 text-[#20B8C5] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <span className="block text-[11px] text-slate-500">
+                      {pickText(LANDING_FOOTER.addressLabel, language)}
+                    </span>
+                    <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {pickText(LANDING_FOOTER.addressValue, language)}
+                    </span>
+                  </div>
+                </li>
               </ul>
             </div>
 
+            {/* Social Links */}
             <div>
-              <p className="text-xs font-semibold text-slate-900 dark:text-white mb-3">Contact & Support</p>
-              <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
-                <li><Link to="/contact" className="hover:text-slate-900 dark:hover:text-white">Contact Form & Inquiry</Link></li>
-                <li><Link to="/faq" className="hover:text-slate-900 dark:hover:text-white">Frequently Asked Questions</Link></li>
-                <li className="text-xs text-slate-500 dark:text-slate-400">
-                  Email: [Official Support Email Placeholder]
-                </li>
-                <li className="text-xs text-slate-500 dark:text-slate-400">
-                  Phone: [Student Helpline Placeholder]
-                </li>
-                <li className="text-xs text-slate-500 dark:text-slate-400">
-                  Office: [Dhaka Campus Address Placeholder]
-                </li>
-                <li className="text-xs text-slate-500 dark:text-slate-400">
-                  Social: [YouTube · Facebook · LinkedIn Placeholders]
-                </li>
-              </ul>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white mb-3.5">
+                {pickText(LANDING_FOOTER.socialTitle, language)}
+              </p>
+              <div className="grid grid-cols-1 gap-2.5">
+                {LANDING_FOOTER.socialLinks.map((soc) => {
+                  const isExternal = /^https?:\/\//i.test(soc.href);
+                  const cls =
+                    'inline-flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#131F35] px-3.5 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#20B8C5]/60 transition-colors min-w-0';
+                  const inner = (
+                    <>
+                      <span className="truncate">{soc.label}</span>
+                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                        <span>{soc.placeholder}</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </span>
+                    </>
+                  );
+
+                  return isExternal ? (
+                    <a
+                      key={soc.id}
+                      href={soc.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={cls}
+                    >
+                      {inner}
+                    </a>
+                  ) : (
+                    <Link key={soc.id} to={soc.href} className={cls}>
+                      {inner}
+                    </Link>
+                  );
+                })}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-3 text-xs">
+                <Link to="/contact" className="text-[#176B9A] dark:text-[#20B8C5] hover:underline">
+                  {pickText(LANDING_NAV_COPY.contact, language)}
+                </Link>
+                <span aria-hidden="true" className="text-slate-500">·</span>
+                <Link to="/faq" className="text-[#176B9A] dark:text-[#20B8C5] hover:underline">
+                  {pickText(LANDING_NAV_COPY.faq, language)}
+                </Link>
+                <span aria-hidden="true" className="text-slate-500">·</span>
+                <Link to="/about" className="text-[#176B9A] dark:text-[#20B8C5] hover:underline">
+                  {pickText(LANDING_NAV_COPY.about, language)}
+                </Link>
+              </div>
             </div>
           </div>
 
           <div className="mt-10 pt-6 border-t border-slate-200 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <p>© 2026 EDUVERSE. Phase 1 Public Preview & Marketplace Prototype.</p>
+            <p>{pickText(LANDING_FOOTER.legal.copyright, language)}</p>
             <div className="flex flex-wrap items-center gap-5">
               <button
                 type="button"
                 onClick={() => setActivePolicy('privacy')}
                 className="hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
-                Privacy Policy
+                {pickText(LANDING_FOOTER.legal.privacy, language)}
               </button>
               <button
                 type="button"
                 onClick={() => setActivePolicy('terms')}
                 className="hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
-                Terms & Conditions
+                {pickText(LANDING_FOOTER.legal.terms, language)}
               </button>
               <button
                 type="button"
                 onClick={() => setActivePolicy('refund')}
                 className="hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
-                Refund Policy
+                {pickText(LANDING_FOOTER.legal.refund, language)}
               </button>
             </div>
           </div>
         </div>
       </footer>
 
-      {/* Global Public Search Modal */}
-      <Modal
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        title="Search EDUVERSE"
-        description="Search admission courses, sample faculty profiles, or free study resources."
-        maxWidth="max-w-2xl"
-      >
-        <div className="space-y-5">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              autoFocus
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search e.g. Medical, Physics, BUET, Biology PDF..."
-              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#101827] pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#20B8C5]"
-            />
-          </div>
-
-          {/* Matched Courses */}
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Courses</p>
-            {searchResults.matchedCourses.length === 0 ? (
-              <p className="text-xs text-slate-500 py-2">No matching courses found.</p>
-            ) : (
-              <div className="space-y-1.5">
-                {searchResults.matchedCourses.map((course) => (
-                  <button
-                    key={course.id}
-                    type="button"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      navigate(`/courses/${course.id}`);
-                    }}
-                    className="w-full flex items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-white/10 px-3.5 py-2.5 text-left hover:border-[#176B9A] dark:hover:border-[#20B8C5] transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <BookOpen className="w-4 h-4 text-[#176B9A] dark:text-[#20B8C5] shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{course.title}</p>
-                        <p className="text-xs text-slate-500 truncate">
-                          {course.isFree ? 'Free Starter' : `৳${course.priceBdt.toLocaleString()}`} · {course.totalLessons} lessons
-                        </p>
-                      </div>
-                    </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Matched Teachers & Resources */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Teachers</p>
-              <div className="space-y-1.5">
-                {searchResults.matchedTeachers.map((ins) => (
-                  <button
-                    key={ins.id}
-                    type="button"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      navigate(`/teachers/${ins.id}`);
-                    }}
-                    className="w-full flex items-center gap-2.5 rounded-lg border border-slate-200 dark:border-white/10 px-3 py-2 text-left hover:border-[#176B9A] dark:hover:border-[#20B8C5] transition-colors cursor-pointer"
-                  >
-                    <GraduationCap className="w-4 h-4 text-[#8A68E8] shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">{ins.name}</p>
-                      <p className="text-[11px] text-slate-500 truncate">{ins.subjectEn}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Free Resources</p>
-              <div className="space-y-1.5">
-                {searchResults.matchedResources.map((res) => (
-                  <button
-                    key={res.id}
-                    type="button"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      navigate(`/resources?category=${encodeURIComponent(res.category)}`);
-                    }}
-                    className="w-full flex items-center gap-2.5 rounded-lg border border-slate-200 dark:border-white/10 px-3 py-2 text-left hover:border-[#176B9A] dark:hover:border-[#20B8C5] transition-colors cursor-pointer"
-                  >
-                    <FileText className="w-4 h-4 text-[#20B8C5] shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">{res.title}</p>
-                      <p className="text-[11px] text-slate-500 truncate">{res.category} · {res.type}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </Modal>
-
       {/* Legal & Policy Modal */}
       <Modal
         open={activePolicy !== null}
         onClose={() => setActivePolicy(null)}
-        title={activePolicy ? LEGAL_COPY[activePolicy].title : ''}
-        description={activePolicy ? LEGAL_COPY[activePolicy].updated : ''}
+        title={activePolicy ? pickText(LEGAL_COPY[activePolicy].title, language) : ''}
+        description={activePolicy ? pickText(LEGAL_COPY[activePolicy].updated, language) : ''}
         maxWidth="max-w-xl"
       >
         {activePolicy && (
           <div className="space-y-4">
             {LEGAL_COPY[activePolicy].sections.map((sec) => (
-              <div key={sec.heading} className="rounded-xl border border-slate-200 dark:border-white/10 p-4">
-                <h4 className="text-sm font-semibold text-slate-900 dark:text-white">{sec.heading}</h4>
-                <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{sec.body}</p>
+              <div
+                key={sec.heading.en}
+                className="rounded-xl border border-slate-200 dark:border-white/10 p-4"
+              >
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  {pickText(sec.heading, language)}
+                </h4>
+                <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {pickText(sec.body, language)}
+                </p>
               </div>
             ))}
           </div>
