@@ -938,102 +938,9 @@ export const STUDY_ROOMS: StudyRoom[] = [
   },
 ];
 
-export const ADMIN_STUDENTS: AdminStudentRow[] = [
-  {
-    id: 'STU-2601',
-    name: 'Tanvir Ahmed Chowdhury',
-    email: 'tanvir.hsc26@eduverse.example',
-    track: 'engineering',
-    batchCode: 'ENG-26-A1',
-    enrolledCourses: 2,
-    completionPercent: 68,
-    status: 'Active',
-    joinedDate: 'Aug 14, 2026',
-  },
-  {
-    id: 'STU-2602',
-    name: 'Nadia Islam Mim',
-    email: 'nadia.med26@eduverse.example',
-    track: 'medical',
-    batchCode: 'MED-26-M1',
-    enrolledCourses: 2,
-    completionPercent: 81,
-    status: 'Active',
-    joinedDate: 'Aug 19, 2026',
-  },
-  {
-    id: 'STU-2603',
-    name: 'Shakib Al Mahmud',
-    email: 'shakib.du@eduverse.example',
-    track: 'university',
-    batchCode: 'UNI-26-DU',
-    enrolledCourses: 1,
-    completionPercent: 45,
-    status: 'Active',
-    joinedDate: 'Sep 02, 2026',
-  },
-  {
-    id: 'STU-2604',
-    name: 'Rifah Tasnia',
-    email: 'rifah.hsc26@eduverse.example',
-    track: 'hsc',
-    batchCode: 'HSC-26-SCI',
-    enrolledCourses: 1,
-    completionPercent: 74,
-    status: 'Pending',
-    joinedDate: 'Sep 15, 2026',
-  },
-  {
-    id: 'STU-2605',
-    name: 'Mehedi Hasan',
-    email: 'mehedi.eng@eduverse.example',
-    track: 'engineering',
-    batchCode: 'ENG-CR-26',
-    enrolledCourses: 1,
-    completionPercent: 22,
-    status: 'Suspended',
-    joinedDate: 'Oct 01, 2026',
-  },
-];
+export const ADMIN_STUDENTS: AdminStudentRow[] = [];
+export const ADMIN_ORDERS: AdminOrderRow[] = [];
 
-export const ADMIN_ORDERS: AdminOrderRow[] = [
-  {
-    id: 'ORD-98412',
-    studentName: 'Tanvir Ahmed Chowdhury',
-    courseTitle: 'Engineering & BUET Master Batch 2026',
-    gateway: 'bKash',
-    amountBdt: 4500,
-    status: 'Verified',
-    date: 'Dec 06, 2026',
-  },
-  {
-    id: 'ORD-98411',
-    studentName: 'Nadia Islam Mim',
-    courseTitle: 'Medical & Dental Target Batch 2026',
-    gateway: 'SSLCommerz',
-    amountBdt: 3800,
-    status: 'Verified',
-    date: 'Dec 06, 2026',
-  },
-  {
-    id: 'ORD-98409',
-    studentName: 'Shakib Al Mahmud',
-    courseTitle: 'Dhaka University Ka & GST Complete 2026',
-    gateway: 'Nagad',
-    amountBdt: 3200,
-    status: 'Pending',
-    date: 'Dec 05, 2026',
-  },
-  {
-    id: 'ORD-98404',
-    studentName: 'Rifah Tasnia',
-    courseTitle: 'HSC 2026 Science Academic Mastery',
-    gateway: 'bKash',
-    amountBdt: 2800,
-    status: 'Refund Requested',
-    date: 'Dec 04, 2026',
-  },
-];
 
 export const PLATFORM_OUTCOMES = [
   { label: 'Core Admission Tracks', value: '4', context: 'Medical · Engineering · University · HSC' },
@@ -1210,7 +1117,7 @@ export const DEMO_RESULTS_SHOWCASE: DemoResultShowcaseItem[] = [
 export const DEMO_TESTIMONIALS: DemoTestimonialItem[] = [
   {
     id: 'tstm_1',
-    studentLabel: 'Tanvir A. (Sample Student)',
+    studentLabel: '[Sample Student #1]',
     track: 'engineering',
     cohortLabel: 'Engineering Track Demo',
     quote:
@@ -1273,7 +1180,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'How can students enroll?',
-    a: 'In this Phase 1 public & portal preview, you can create a free demo student account or click "Unlock in Demo Workspace" on any course page to explore the full learning environment. Real online payment enrollment (SSLCommerz / bKash / Nagad) will be enabled in the upcoming commerce integration phase.',
+    a: 'Create your student account and contact our admission team via the Contact page or WhatsApp. Once confirmed, an admin or teacher will enroll your account so all course lessons and videos unlock in My Courses.',
   },
   {
     q: 'Are there free resources available?',

@@ -6,6 +6,43 @@ export type CourseLevel = 'Foundation' | 'Admission Intensive' | 'Model Test Pac
 
 export type LanguageCode = 'en' | 'bn';
 
+export interface FirestoreCourse {
+  id: string;
+  title: string;
+  category: string;
+  price: number;
+  description: string;
+  isPublished: boolean;
+  titleBn?: string;
+  descriptionBn?: string;
+  batchCode?: string;
+  instructorName?: string;
+  thumbnailUrl?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface FirestoreLesson {
+  id: string;
+  courseId: string;
+  title: string;
+  videoUrl: string;
+  order: number;
+  titleBn?: string;
+  durationMinutes?: number;
+  description?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface FirestoreEnrollment {
+  id: string;
+  uid: string;
+  courseId: string;
+  enrolledAt?: unknown;
+  enrolledBy?: string;
+}
+
 export interface UserProfile {
   id: string;
   uid: string;

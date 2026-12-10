@@ -14,13 +14,12 @@ import {
   Star,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { COURSES, EXAMS, INSTRUCTORS } from '../../data/demoData';
+import { EXAMS, INSTRUCTORS } from '../../data/demoData';
 import { TRACK_LABELS } from '../../data/translations';
 import {
   Avatar,
   AvatarGroup,
   Card,
-  CourseCard,
   GlowingDualAreaChart,
   PairedHatchedBarChart,
   ProgressBar,
@@ -33,7 +32,7 @@ import {
 type MobileTab = 'overview' | 'tasks' | 'performance';
 
 export function StudentDashboardPage() {
-  const { user, language, enrolledCourseIds, completedLessonIds, examResults, studyTasks, toggleStudyTask } =
+  const { user, language, courses, enrolledCourseIds, completedLessonIds, examResults, studyTasks, toggleStudyTask } =
     useApp();
 
   const [mobileTab, setMobileTab] = useState<MobileTab>('overview');
@@ -41,7 +40,7 @@ export function StudentDashboardPage() {
   const [selectedDayIndex, setSelectedDayIndex] = useState(3);
   const [perfFilter, setPerfFilter] = useState<'Tests' | 'Reading' | 'Quizzes' | 'Revision'>('Tests');
 
-  const enrolledCourses = COURSES.filter((c) => enrolledCourseIds.includes(c.id));
+  const enrolledCourses = courses.filter((c) => enrolledCourseIds.includes(c.id));
   const displayName = user?.name ?? 'Student';
   const targetTrack = user?.targetTrack ?? 'engineering';
   const targetYear = user?.targetYear ?? '2026';
@@ -458,23 +457,51 @@ export function StudentDashboardPage() {
           <div className="col-span-5 rounded-2xl border border-white/10 bg-[#171821] p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-xs font-semibold tracking-wider text-slate-300 uppercase">
-                Top Performing Courses
+                {enrolledCourses.length > 0 ? 'My Enrolled Courses' : 'Available Courses'}
               </h2>
-              <Link to="/courses" className="text-xs text-[#A78BFA] hover:underline">
+              <Link to={enrolledCourses.length > 0 ? '/dashboard/my-courses' : '/courses'} className="text-xs text-[#A78BFA] hover:underline">
                 View all
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {COURSES.slice(0, 4).map((course) => (
-                <CourseCard
-                  key={course.id}
-                  variant="compact-dark"
-                  course={course}
-                  actionTo={enrolledCourseIds.includes(course.id) ? '/dashboard/my-courses' : `/courses/${course.id}`}
-                  actionLabel={enrolledCourseIds.includes(course.id) ? 'Resume' : 'Open'}
-                />
-              ))}
-            </div>
+            {(enrolledCourses.length > 0 ? enrolledCourses : courses).length === 0 ? (
+              <div className="rounded-xl border border-white/10 bg-[#1B1D29] p-5 text-center space-y-2 my-auto">
+                <p className="text-xs text-slate-300">No enrolled courses yet.</p>
+                <Link
+                  to="/courses"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white px-3 py-1.5 text-[11px] font-semibold"
+                >
+                  Browse Courses
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {(enrolledCourses.length > 0 ? enrolledCourses : courses).slice(0, 4).map((course) => {
+                  const isEnrolled = enrolledCourseIds.includes(course.id);
+                  return (
+                    <div
+                      key={course.id}
+                      className="rounded-xl border border-white/10 bg-[#1B1D29] p-3 flex flex-col justify-between gap-2.5"
+                    >
+                      <div>
+                        <p className="text-[10px] font-mono uppercase text-[#20B8C5]">{course.category}</p>
+                        <h3 className="mt-1 text-xs font-semibold text-white line-clamp-2">
+                          {language === 'bn' && course.titleBn ? course.titleBn : course.title}
+                        </h3>
+                        <p className="mt-1 text-[11px] font-mono text-slate-400">
+                          {course.price === 0 ? 'Free' : `৳${course.price.toLocaleString()}`}
+                        </p>
+                      </div>
+                      <Link
+                        to={isEnrolled ? '/dashboard/my-courses' : `/courses/${course.id}`}
+                        className="w-full inline-flex items-center justify-center rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-white py-1.5 text-[11px] font-semibold transition-colors whitespace-nowrap"
+                      >
+                        {isEnrolled ? 'Resume' : 'Open'}
+                      </Link>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 

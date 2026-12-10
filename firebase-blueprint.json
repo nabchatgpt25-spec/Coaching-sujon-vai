@@ -59,6 +59,158 @@
         }
       },
       "required": ["uid", "name", "email", "phone", "role", "createdAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Academic course stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Course title."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Course category (e.g., medical, engineering, university, hsc)."
+        },
+        "price": {
+          "type": "number",
+          "description": "Course fee in BDT."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 5000,
+          "description": "Course overview and details."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Whether the course is publicly visible in the catalog."
+        },
+        "titleBn": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional Bangla course title."
+        },
+        "descriptionBn": {
+          "type": "string",
+          "maxLength": 5000,
+          "description": "Optional Bangla course description."
+        },
+        "batchCode": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional batch code."
+        },
+        "instructorName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional lead instructor name."
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional cover image URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp at creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp on update."
+        }
+      },
+      "required": ["title", "category", "price", "description", "isPublished"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Course lesson belonging to a course, readable only by enrolled students, teachers, or admins.",
+      "type": "object",
+      "properties": {
+        "courseId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent course document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Lesson title."
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Video URL for the lesson."
+        },
+        "order": {
+          "type": "number",
+          "description": "Display order within the course."
+        },
+        "titleBn": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional Bangla lesson title."
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Optional lesson duration in minutes."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional lesson summary."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp at creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp on update."
+        }
+      },
+      "required": ["courseId", "title", "videoUrl", "order"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Student enrollment record keyed by uid_courseId.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Enrolled student Firebase Auth UID."
+        },
+        "courseId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Enrolled course ID."
+        },
+        "enrolledAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when enrollment was granted."
+        },
+        "enrolledBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional UID of the admin or teacher who granted enrollment."
+        }
+      },
+      "required": ["uid", "courseId", "enrolledAt"]
     }
   },
   "firestore": {
@@ -67,6 +219,24 @@
         "$ref": "#/entities/User"
       },
       "description": "User profile and RBAC role documents keyed by Firebase Authentication UID."
+    },
+    "/courses/{courseId}": {
+      "schema": {
+        "$ref": "#/entities/Course"
+      },
+      "description": "Published and draft courses managed by admins and teachers."
+    },
+    "/lessons/{lessonId}": {
+      "schema": {
+        "$ref": "#/entities/Lesson"
+      },
+      "description": "Course lessons linked by courseId, gated by enrollment or teacher/admin role."
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": {
+        "$ref": "#/entities/Enrollment"
+      },
+      "description": "Enrollment grants keyed by uid_courseId, readable by owner or admin/teacher, writable only by admin/teacher."
     }
   }
 }

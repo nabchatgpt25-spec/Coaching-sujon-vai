@@ -10,12 +10,16 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import {
+  collection,
   doc,
   getDoc,
+  limit,
   onSnapshot,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import {
   EXAM_RESULTS_HISTORY,
@@ -30,8 +34,14 @@ import {
   handleFirestoreError,
 } from '../firebase';
 import {
+  fetchAllCoursesForStaff,
+  fetchEnrolledCoursesByIds,
+  fetchPublishedCourses,
+} from '../services/courseService';
+import {
   AcademicTrack,
   ExamResultSummary,
+  FirestoreCourse,
   LanguageCode,
   StudyTask,
   UserProfile,
@@ -97,8 +107,11 @@ interface AppContextValue {
   updateUserRoleByAdmin: (targetUid: string, nextRole: UserRole) => Promise<void>;
   notificationPrefs: NotificationPrefs;
   updateNotificationPrefs: (prefs: Partial<NotificationPrefs>) => void;
+  courses: FirestoreCourse[];
+  coursesLoading: boolean;
+  refreshCourses: () => Promise<void>;
   enrolledCourseIds: string[];
-  enrollInCourse: (courseId: string) => void;
+  enrollmentsLoading: boolean;
   completedLessonIds: string[];
   toggleLessonComplete: (lessonId: string) => void;
   bookmarkedLessonIds: string[];
@@ -219,12 +232,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     })
   );
 
-  const [enrolledCourseIds, setEnrolledCourseIds] = useState<string[]>(() =>
-    readStoredJson<string[]>('eduverse_enrolled_courses', ['eng-buet-26', 'hsc-26-foundation'])
-  );
+  const [courses, setCourses] = useState<FirestoreCourse[]>([]);
+  const [coursesLoading, setCoursesLoading] = useState(true);
+  const [enrolledCourseIds, setEnrolledCourseIds] = useState<string[]>([]);
+  const [enrollmentsLoading, setEnrollmentsLoading] = useState(false);
 
   const [completedLessonIds, setCompletedLessonIds] = useState<string[]>(() =>
-    readStoredJson<string[]>('eduverse_completed_lessons', ['les_101', 'les_201'])
+    readStoredJson<string[]>('eduverse_completed_lessons', [])
   );
 
   const [bookmarkedLessonIds, setBookmarkedLessonIds] = useState<string[]>(() =>
@@ -240,6 +254,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  // Purge any legacy fake auth/enrollment keys from browser storage
+  useEffect(() => {
+    const legacyKeys = [
+      'eduverse_enrolled_courses',
+      'eduverse_user',
+      'eduverse_role',
+      'eduverse_session',
+      'eduverse_demo_user',
+    ];
+    for (const key of legacyKeys) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        // ignore storage errors
+      }
+      try {
+        sessionStorage.removeItem(key);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -259,10 +296,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     writeStoredValue('eduverse_notif_prefs', JSON.stringify(notificationPrefs));
   }, [notificationPrefs]);
-
-  useEffect(() => {
-    writeStoredValue('eduverse_enrolled_courses', JSON.stringify(enrolledCourseIds));
-  }, [enrolledCourseIds]);
 
   useEffect(() => {
     writeStoredValue('eduverse_completed_lessons', JSON.stringify(completedLessonIds));
@@ -329,6 +362,72 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (unsubUserDoc) unsubUserDoc();
     };
   }, []);
+
+  // Live Firestore enrollments subscription for the currently signed-in user
+  useEffect(() => {
+    if (!firebaseUser) {
+      setEnrolledCourseIds([]);
+      setEnrollmentsLoading(false);
+      return;
+    }
+
+    setEnrollmentsLoading(true);
+    const enrollmentsPath = `enrollments?uid=${firebaseUser.uid}`;
+    const q = query(collection(db, 'enrollments'), where('uid', '==', firebaseUser.uid), limit(100));
+
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const ids = snap.docs
+          .map((d) => {
+            const data = d.data() as { courseId?: unknown };
+            return typeof data.courseId === 'string' ? data.courseId : '';
+          })
+          .filter(Boolean);
+        setEnrolledCourseIds(Array.from(new Set(ids)));
+        setEnrollmentsLoading(false);
+      },
+      (error) => {
+        setEnrolledCourseIds([]);
+        setEnrollmentsLoading(false);
+        handleFirestoreError(error, OperationType.LIST, enrollmentsPath);
+      }
+    );
+
+    return () => unsub();
+  }, [firebaseUser]);
+
+  const userRole = user?.role ?? null;
+
+  const refreshCourses = async () => {
+    setCoursesLoading(true);
+    try {
+      const baseList =
+        userRole === 'admin' || userRole === 'teacher'
+          ? await fetchAllCoursesForStaff()
+          : await fetchPublishedCourses();
+
+      const missingEnrolledIds = enrolledCourseIds.filter(
+        (id) => !baseList.some((course) => course.id === id)
+      );
+      if (missingEnrolledIds.length > 0 && firebaseUser) {
+        const extraEnrolled = await fetchEnrolledCoursesByIds(missingEnrolledIds);
+        setCourses([...baseList, ...extraEnrolled]);
+      } else {
+        setCourses(baseList);
+      }
+    } catch {
+      // Errors surfaced via handleFirestoreError in courseService
+    } finally {
+      setCoursesLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!authReady) return;
+    void refreshCourses();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, userRole, enrolledCourseIds.join(',')]);
 
   const pushToast = (title: string, tone: ToastItem['tone'] = 'info') => {
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -532,21 +631,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setNotificationPrefs((prev) => ({ ...prev, ...prefs }));
   };
 
-  const enrollInCourse = (courseId: string) => {
-    if (enrolledCourseIds.includes(courseId)) {
-      pushToast(
-        language === 'bn' ? 'কোর্সটি ইতিমধ্যে সক্রিয় রয়েছে' : 'Already active in your courses',
-        'info'
-      );
-      return;
-    }
-    setEnrolledCourseIds((prev) => [...prev, courseId]);
-    pushToast(
-      language === 'bn' ? 'কোর্স আনলক হয়েছে (ডেমো)' : 'Course unlocked in portal (Demo)',
-      'success'
-    );
-  };
-
   const toggleLessonComplete = (lessonId: string) => {
     setCompletedLessonIds((prev) => {
       const exists = prev.includes(lessonId);
@@ -613,8 +697,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateUserRoleByAdmin,
         notificationPrefs,
         updateNotificationPrefs,
+        courses,
+        coursesLoading,
+        refreshCourses,
         enrolledCourseIds,
-        enrollInCourse,
+        enrollmentsLoading,
         completedLessonIds,
         toggleLessonComplete,
         bookmarkedLessonIds,

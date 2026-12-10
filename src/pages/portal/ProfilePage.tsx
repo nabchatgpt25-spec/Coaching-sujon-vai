@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { COURSES } from '../../data/demoData';
 import { TRACK_LABELS } from '../../data/translations';
 import {
   Avatar,
@@ -15,7 +15,7 @@ import {
 import { AcademicTrack } from '../../types/eduverse';
 
 export function ProfilePage() {
-  const { user, language, enrolledCourseIds, updateStudentProfile } = useApp();
+  const { user, language, courses, enrolledCourseIds, updateStudentProfile } = useApp();
   const isBn = language === 'bn';
 
   const [name, setName] = useState(user?.name ?? '');
@@ -36,7 +36,7 @@ export function ProfilePage() {
 
   if (!user) return null;
 
-  const enrolledCourses = COURSES.filter((c) => enrolledCourseIds.includes(c.id));
+  const enrolledCourses = courses.filter((c) => enrolledCourseIds.includes(c.id));
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,21 +100,40 @@ export function ProfilePage() {
 
           <Card className="space-y-3">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              {isBn ? 'এনরোলমেন্ট প্রিভিউ (ডেমো)' : 'Enrollment Preview (Demo)'}
+              {isBn ? 'আমার এনরোলকৃত কোর্সসমূহ' : 'Enrolled Courses'}
             </h3>
-            <div className="space-y-2.5">
-              {enrolledCourses.map((c) => (
-                <div
-                  key={c.id}
-                  className="rounded-lg border border-slate-100 dark:border-white/10 bg-slate-50/70 dark:bg-[#101827] p-3"
+            {enrolledCourses.length === 0 ? (
+              <div className="space-y-2 text-xs text-slate-500 dark:text-slate-400">
+                <p>
+                  {isBn
+                    ? 'আপনি এখনো কোনো কোর্সে ভর্তি হননি।'
+                    : 'You are not enrolled in any course yet.'}
+                </p>
+                <Link
+                  to="/courses"
+                  className="inline-block font-semibold text-[#176B9A] dark:text-[#20B8C5] hover:underline"
                 >
-                  <p className="text-xs font-semibold text-slate-900 dark:text-white">{c.title}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 font-mono">
-                    Batch {c.batchCode} · Active (Demo)
-                  </p>
-                </div>
-              ))}
-            </div>
+                  {isBn ? 'কোর্সসমূহ দেখুন →' : 'Browse courses →'}
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {enrolledCourses.map((c) => (
+                  <Link
+                    key={c.id}
+                    to={`/courses/${c.id}`}
+                    className="block rounded-lg border border-slate-100 dark:border-white/10 bg-slate-50/70 dark:bg-[#101827] p-3 hover:border-[#20B8C5]/50 transition-colors"
+                  >
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      {isBn && c.titleBn ? c.titleBn : c.title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-500 font-mono">
+                      {c.category} · {c.price === 0 ? 'Free' : `৳${c.price.toLocaleString()}`}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
           </Card>
         </div>
 

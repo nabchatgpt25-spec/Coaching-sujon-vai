@@ -37,7 +37,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { COURSES, INSTRUCTORS } from '../../data/demoData';
+import { INSTRUCTORS } from '../../data/demoData';
 import {
   Avatar,
   AvatarGroup,
@@ -71,7 +71,7 @@ export function PortalLayout({
   children: React.ReactNode;
   breadcrumb: string;
 }) {
-  const { theme, toggleTheme, language, toggleLanguage, copy, role, user, logout, pushToast } = useApp();
+  const { theme, toggleTheme, language, toggleLanguage, copy, role, user, courses, logout, pushToast } = useApp();
   const navigate = useNavigate();
 
   const displayName = user?.name || 'EDUVERSE User';
@@ -237,18 +237,22 @@ export function PortalLayout({
       .filter((item) => !q || item.label.toLowerCase().includes(q))
       .slice(0, 5)
       .map((item) => ({ kind: 'Page', title: item.label, subtitle: item.to, to: item.to }));
-    const matchedCourses = COURSES.filter(
-      (c) => !q || c.title.toLowerCase().includes(q) || c.track.toLowerCase().includes(q)
+    const matchedCourses = courses.filter(
+      (c) =>
+        !q ||
+        c.title.toLowerCase().includes(q) ||
+        (c.titleBn?.toLowerCase().includes(q) ?? false) ||
+        c.category.toLowerCase().includes(q)
     )
       .slice(0, 4)
       .map((c) => ({
         kind: 'Course',
-        title: c.title,
-        subtitle: `${c.batchCode} · ${c.totalLessons} lessons`,
+        title: language === 'bn' && c.titleBn ? c.titleBn : c.title,
+        subtitle: `${c.category} · ${c.price === 0 ? 'Free' : `৳${c.price.toLocaleString()}`}`,
         to: `/courses/${c.id}`,
       }));
     return [...matchedCourses, ...matchedNav];
-  }, [searchQuery, activeGroups]);
+  }, [searchQuery, activeGroups, courses, language]);
 
   const toggleGroup = (id: string) => {
     setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));

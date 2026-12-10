@@ -1,15 +1,17 @@
 import React from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { COURSES, INSTRUCTORS } from '../../data/demoData';
+import { INSTRUCTORS } from '../../data/demoData';
 import { TRACK_LABELS } from '../../data/translations';
-import { CourseCard, EmptyState, PageMeta } from '../../components/ui';
+import { AcademicTrack } from '../../types/eduverse';
+import { EmptyState, PageMeta } from '../../components/ui';
 
 export function TeacherDetailPage() {
   const { teacherId } = useParams<{ teacherId: string }>();
   const navigate = useNavigate();
-  const { language, enrolledCourseIds } = useApp();
+  const { language, courses, enrolledCourseIds } = useApp();
+  const isBn = language === 'bn';
 
   const instructor = INSTRUCTORS.find((i) => i.id === teacherId);
 
@@ -30,7 +32,9 @@ export function TeacherDetailPage() {
     );
   }
 
-  const assignedCourses = COURSES.filter((c) => c.instructorId === instructor.id);
+  const assignedCourses = courses.filter((c) =>
+    instructor.tracks.includes(c.category.toLowerCase() as AcademicTrack)
+  );
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -70,7 +74,7 @@ export function TeacherDetailPage() {
             {instructor.name}
           </h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Subject: {language === 'bn' ? instructor.subjectBn : instructor.subjectEn} · {instructor.experienceYears} years teaching experience · Tracks:{' '}
+            Subject: {isBn ? instructor.subjectBn : instructor.subjectEn} · {instructor.experienceYears} years teaching experience · Tracks:{' '}
             {instructor.tracks.map((t) => TRACK_LABELS[t].shortEn).join(', ')}
           </p>
           <p className="mt-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
@@ -91,17 +95,21 @@ export function TeacherDetailPage() {
         </div>
       </div>
 
-      {/* Assigned Courses */}
+      {/* Track Courses */}
       <div className="mt-12">
         <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6">
-          Assigned Courses ({assignedCourses.length})
+          {isBn ? `সংশ্লিষ্ট কোর্সসমূহ (${assignedCourses.length})` : `Track Courses (${assignedCourses.length})`}
         </h2>
 
         {assignedCourses.length === 0 ? (
           <EmptyState
-            title="No assigned courses yet"
-            description="Check the full course marketplace to see upcoming batches."
-            actionLabel="Browse Courses"
+            title={isBn ? 'এখনো কোনো কোর্স নেই' : 'No courses available yet'}
+            description={
+              isBn
+                ? 'সকল প্রকাশিত কোর্স দেখতে কোর্স ক্যাটালগ দেখুন।'
+                : 'Check the full course catalog to see upcoming batches.'
+            }
+            actionLabel={isBn ? 'কোর্সসমূহ দেখুন' : 'Browse Courses'}
             onAction={() => navigate('/courses')}
           />
         ) : (
@@ -109,15 +117,32 @@ export function TeacherDetailPage() {
             {assignedCourses.map((course) => {
               const isEnrolled = enrolledCourseIds.includes(course.id);
               return (
-                <CourseCard
+                <div
                   key={course.id}
-                  variant={isEnrolled ? 'enrolled' : 'marketplace'}
-                  progressPercent={isEnrolled ? 68 : 0}
-                  course={course}
-                  instructor={instructor}
-                  actionTo={`/courses/${course.id}`}
-                  actionLabel={isEnrolled ? 'View Enrolled' : 'View Course'}
-                />
+                  className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#131F35] p-5 flex flex-col justify-between gap-4"
+                >
+                  <div>
+                    <p className="text-xs font-mono uppercase text-[#20B8C5]">{course.category}</p>
+                    <h3 className="mt-1.5 text-base font-bold text-slate-900 dark:text-white">
+                      {isBn && course.titleBn ? course.titleBn : course.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
+                      {isBn && course.descriptionBn ? course.descriptionBn : course.description}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-white/10">
+                    <span className="font-mono font-bold text-[#F97316]">
+                      {course.price === 0 ? 'Free' : `৳${course.price.toLocaleString()}`}
+                    </span>
+                    <Link
+                      to={`/courses/${course.id}`}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#176B9A] hover:bg-[#135982] text-white px-3 py-1.5 text-xs font-semibold"
+                    >
+                      <span>{isEnrolled ? (isBn ? 'ক্লাস দেখুন' : 'Open Class') : isBn ? 'বিস্তারিত' : 'View Course'}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
               );
             })}
           </div>

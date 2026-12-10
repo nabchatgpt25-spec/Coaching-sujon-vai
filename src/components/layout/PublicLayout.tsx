@@ -77,10 +77,10 @@ const LEGAL_COPY: Record<
     updated: { bn: 'পেমেন্ট গেটওয়ে সংযুক্তির পূর্বে প্রিভিউ', en: 'Pending Payment Gateway Integration' },
     sections: [
       {
-        heading: { bn: '১. বর্তমান ডেমো মোড', en: '1. No Live Checkout Yet' },
+        heading: { bn: '১. অনলাইন পেমেন্ট সংযুক্ত নয়', en: '1. Manual Admission & Enrollment' },
         body: {
-          bn: 'এই প্রিভিউ সংস্করণে কোনো অনলাইন পেমেন্ট কাটা হয় না। কোর্স আনলক করা সম্পূর্ণ ডেমো অবস্থায় কাজ করে।',
-          en: 'No real payment checkout is active in this preview. Unlocking a course runs in local demo mode at zero cost.',
+          bn: 'বর্তমানে ওয়েবসাইটে অনলাইন পেমেন্ট গেটওয়ে সংযুক্ত করা হয়নি। ভর্তি নিশ্চিত হলে অ্যাডমিন আপনার অ্যাকাউন্টে কোর্স সক্রিয় করে দেবেন।',
+          en: 'Online payment checkout is not enabled yet. Contact the admission desk to activate course enrollment for your account.',
         },
       },
     ],

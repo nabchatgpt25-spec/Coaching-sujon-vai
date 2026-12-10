@@ -27,13 +27,30 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isAdmin() {
-      return isSignedIn() &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    function requesterRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
 
-    // Strict schema & boundary validation for User documents
+    function hasUserDoc() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return hasUserDoc() && requesterRole() == 'admin';
+    }
+
+    function isAdminOrTeacher() {
+      return hasUserDoc() && requesterRole() in ['admin', 'teacher'];
+    }
+
+    function isEnrolledInCourse(courseId) {
+      return isSignedIn() &&
+        isValidId(courseId) &&
+        exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + courseId));
+    }
+
+    // Validation Blueprint: User
     function isValidUser(data, userId) {
       return data.keys().hasAll(['uid', 'name', 'email', 'phone', 'role', 'createdAt']) &&
         data.keys().hasOnly([
@@ -67,12 +84,92 @@ service cloud.firestore {
         (!('hidePublicRank' in data) || (data.hidePublicRank is bool));
     }
 
-    match /users/{userId} {
-      // Users can read only their own user document; admins can read/list for role management
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isAdmin();
+    // Validation Blueprint: Course
+    function isValidCourse(data) {
+      return data.keys().hasAll(['title', 'category', 'price', 'description', 'isPublished']) &&
+        data.keys().hasOnly([
+          'title',
+          'category',
+          'price',
+          'description',
+          'isPublished',
+          'titleBn',
+          'descriptionBn',
+          'batchCode',
+          'instructorName',
+          'thumbnailUrl',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.category is string &&
+        data.category.size() >= 1 &&
+        data.category.size() <= 60 &&
+        data.price is number &&
+        data.price >= 0 &&
+        data.price <= 1000000 &&
+        data.description is string &&
+        data.description.size() <= 5000 &&
+        data.isPublished is bool &&
+        (!('titleBn' in data) || (data.titleBn is string && data.titleBn.size() <= 200)) &&
+        (!('descriptionBn' in data) || (data.descriptionBn is string && data.descriptionBn.size() <= 5000)) &&
+        (!('batchCode' in data) || (data.batchCode is string && data.batchCode.size() <= 40)) &&
+        (!('instructorName' in data) || (data.instructorName is string && data.instructorName.size() <= 120)) &&
+        (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 500)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
 
-      // On signup, role is strictly enforced as 'student' with server timestamp
+    // Validation Blueprint: Lesson
+    function isValidLesson(data) {
+      return data.keys().hasAll(['courseId', 'title', 'videoUrl', 'order']) &&
+        data.keys().hasOnly([
+          'courseId',
+          'title',
+          'videoUrl',
+          'order',
+          'titleBn',
+          'durationMinutes',
+          'description',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.courseId) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.videoUrl is string &&
+        data.videoUrl.size() <= 1000 &&
+        data.order is number &&
+        data.order >= 0 &&
+        data.order <= 10000 &&
+        (!('titleBn' in data) || (data.titleBn is string && data.titleBn.size() <= 200)) &&
+        (!('durationMinutes' in data) || (data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 1000)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // Validation Blueprint: Enrollment
+    function isValidEnrollment(data, enrollmentId) {
+      return data.keys().hasAll(['uid', 'courseId', 'enrolledAt']) &&
+        data.keys().hasOnly(['uid', 'courseId', 'enrolledAt', 'enrolledBy']) &&
+        isValidId(data.uid) &&
+        isValidId(data.courseId) &&
+        enrollmentId == data.uid + '_' + data.courseId &&
+        data.enrolledAt is timestamp &&
+        (!('enrolledBy' in data) || isValidId(data.enrolledBy));
+    }
+
+    // /users/{userId}
+    match /users/{userId} {
+      // Users read only their own doc; admins/teachers can read/list to locate students for enrollment
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdminOrTeacher());
+      allow list: if isAdminOrTeacher();
+
+      // Signup strictly creates role == 'student' with server timestamp
       allow create: if isSignedIn() &&
         isValidId(userId) &&
         isOwner(userId) &&
@@ -80,7 +177,7 @@ service cloud.firestore {
         incoming().role == 'student' &&
         incoming().createdAt == request.time;
 
-      // Users can edit only their own non-role fields; only admins can change roles
+      // Users edit only their own non-role fields; only admins can change roles
       allow update: if isSignedIn() &&
         isValidId(userId) &&
         isValidUser(incoming(), userId) &&
@@ -107,6 +204,69 @@ service cloud.firestore {
         );
 
       allow delete: if false;
+    }
+
+    // /courses/{courseId}
+    match /courses/{courseId} {
+      // Published courses are readable by everyone; unpublished drafts require admin/teacher or active enrollment
+      allow get: if isValidId(courseId) &&
+        (existing().isPublished == true || isAdminOrTeacher() || isEnrolledInCourse(courseId));
+      allow list: if existing().isPublished == true || isAdminOrTeacher();
+
+      allow create: if isValidId(courseId) &&
+        isValidCourse(incoming()) &&
+        isAdminOrTeacher() &&
+        (!('createdAt' in incoming()) || incoming().createdAt == request.time);
+
+      allow update: if isValidId(courseId) &&
+        isValidCourse(incoming()) &&
+        isAdminOrTeacher() &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
+
+      allow delete: if isValidId(courseId) && isAdminOrTeacher();
+    }
+
+    // /lessons/{lessonId}
+    match /lessons/{lessonId} {
+      // Readable ONLY if enrolled in course OR admin/teacher
+      allow get: if isValidId(lessonId) &&
+        isSignedIn() &&
+        (isEnrolledInCourse(existing().courseId) || isAdminOrTeacher());
+      allow list: if isSignedIn() &&
+        (isEnrolledInCourse(existing().courseId) || isAdminOrTeacher());
+
+      allow create: if isValidId(lessonId) &&
+        isValidLesson(incoming()) &&
+        isAdminOrTeacher() &&
+        exists(/databases/$(database)/documents/courses/$(incoming().courseId));
+
+      allow update: if isValidId(lessonId) &&
+        isValidLesson(incoming()) &&
+        isAdminOrTeacher() &&
+        incoming().courseId == existing().courseId;
+
+      allow delete: if isValidId(lessonId) && isAdminOrTeacher();
+    }
+
+    // /enrollments/{enrollmentId}
+    match /enrollments/{enrollmentId} {
+      // Readable by the student owner OR admin/teacher
+      allow get: if isValidId(enrollmentId) &&
+        isSignedIn() &&
+        (existing().uid == request.auth.uid || isAdminOrTeacher());
+      allow list: if isSignedIn() &&
+        (existing().uid == request.auth.uid || isAdminOrTeacher());
+
+      // Writable ONLY by admin/teacher
+      allow create: if isValidId(enrollmentId) &&
+        isValidEnrollment(incoming(), enrollmentId) &&
+        isAdminOrTeacher() &&
+        incoming().enrolledAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(incoming().uid)) &&
+        exists(/databases/$(database)/documents/courses/$(incoming().courseId));
+
+      allow update: if false;
+      allow delete: if isValidId(enrollmentId) && isAdminOrTeacher();
     }
   }
 }

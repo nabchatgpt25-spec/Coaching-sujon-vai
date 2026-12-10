@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { COURSES, INSTRUCTORS } from '../../data/demoData';
+import { INSTRUCTORS } from '../../data/demoData';
 import { TRACK_LABELS } from '../../data/translations';
 import { AcademicTrack } from '../../types/eduverse';
 import { EmptyState, PageMeta, SearchInput, SegmentedTabs } from '../../components/ui';
@@ -10,7 +10,7 @@ import { EmptyState, PageMeta, SearchInput, SegmentedTabs } from '../../componen
 type TrackFilter = 'all' | AcademicTrack;
 
 export function TeachersPage() {
-  const { language } = useApp();
+  const { language, courses } = useApp();
   const [query, setQuery] = useState('');
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
   const [trackFilter, setTrackFilter] = useState<TrackFilter>('all');
@@ -107,7 +107,9 @@ export function TeachersPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {filtered.map((ins) => {
-              const assignedCount = COURSES.filter((c) => c.instructorId === ins.id).length;
+              const assignedCount = courses.filter((c) =>
+                ins.tracks.includes(c.category.toLowerCase() as AcademicTrack)
+              ).length;
               return (
                 <Link
                   key={ins.id}
