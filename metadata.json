@@ -1,0 +1,6 @@
+{
+  "name": "EDUVERSE",
+  "description": "Your Future. Your Campus. AI-powered admission coaching and digital learning ecosystem for Medical, Engineering, University, and HSC students in Bangladesh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
