@@ -15,42 +15,57 @@ import {
 import { AcademicTrack } from '../../types/eduverse';
 
 export function ProfilePage() {
-  const { user, enrolledCourseIds, updateStudentProfile } = useApp();
-  const [name, setName] = useState(user.name);
-  const [mobile, setMobile] = useState(user.mobile);
-  const [institution, setInstitution] = useState(user.institution);
-  const [track, setTrack] = useState<AcademicTrack>(user.targetTrack);
-  const [targetYear, setTargetYear] = useState(user.targetYear);
+  const { user, language, enrolledCourseIds, updateStudentProfile } = useApp();
+  const isBn = language === 'bn';
+
+  const [name, setName] = useState(user?.name ?? '');
+  const [mobile, setMobile] = useState(user?.phone ?? user?.mobile ?? '');
+  const [institution, setInstitution] = useState(user?.institution ?? '');
+  const [track, setTrack] = useState<AcademicTrack>(user?.targetTrack ?? 'engineering');
+  const [targetYear, setTargetYear] = useState(user?.targetYear ?? '2026');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!user) return;
     setName(user.name);
-    setMobile(user.mobile);
+    setMobile(user.phone || user.mobile);
     setInstitution(user.institution);
     setTrack(user.targetTrack);
     setTargetYear(user.targetYear);
-  }, [user.name, user.mobile, user.institution, user.targetTrack, user.targetYear]);
+  }, [user]);
+
+  if (!user) return null;
 
   const enrolledCourses = COURSES.filter((c) => enrolledCourseIds.includes(c.id));
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateStudentProfile(
-      {
-        name: name.trim() || user.name,
-        mobile: mobile.trim() || user.mobile,
-        institution: institution.trim() || user.institution,
-        targetTrack: track,
-        targetYear,
-      },
-      'Demo profile changes saved locally'
-    );
+    setSaving(true);
+    try {
+      await updateStudentProfile(
+        {
+          name: name.trim() || user.name,
+          phone: mobile.trim(),
+          institution: institution.trim(),
+          targetTrack: track,
+          targetYear,
+        },
+        isBn ? 'প্রোফাইল সফলভাবে সংরক্ষণ করা হয়েছে' : 'Profile saved to your account'
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="space-y-8">
       <SectionHeader
-        title="My Student Profile"
-        subtitle="Academic identity, target examination track, and enrollment history"
+        title={isBn ? 'আমার প্রোফাইল' : 'My Profile'}
+        subtitle={
+          isBn
+            ? 'ব্যক্তিগত তথ্য, লক্ষ্য নির্ধারিত ভর্তি ট্র্যাক ও অ্যাকাউন্টের ভূমিকা'
+            : 'Academic identity, target examination track, and account details'
+        }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -58,23 +73,35 @@ export function ProfilePage() {
         <div className="lg:col-span-4 space-y-6">
           <Card className="space-y-5">
             <div className="flex items-center gap-4">
-              <Avatar name={name} src={user.avatarUrl} size="lg" />
+              <Avatar name={name || user.name} src={user.avatarUrl} size="lg" />
               <div className="min-w-0">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white truncate">{name}</h2>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-white truncate">
+                  {name || user.name}
+                </h2>
                 <p className="text-xs text-slate-500 truncate">{user.email}</p>
-                <div className="mt-1.5">
-                  <Badge tone="cyan">{TRACK_LABELS[track].shortEn} · {targetYear}</Badge>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <Badge tone="cyan">
+                    {TRACK_LABELS[track].shortEn} · {targetYear}
+                  </Badge>
+                  <Badge tone={user.role === 'admin' ? 'amber' : user.role === 'teacher' ? 'violet' : 'emerald'}>
+                    {user.role.toUpperCase()}
+                  </Badge>
                 </div>
               </div>
             </div>
 
             <div className="pt-4 border-t border-slate-100 dark:border-white/10 flex items-center justify-between">
-              <CircularProgress value={user.profileCompletion} label="Profile Readiness" />
+              <CircularProgress
+                value={user.profileCompletion}
+                label={isBn ? 'প্রোফাইল সম্পন্নতা' : 'Profile Readiness'}
+              />
             </div>
           </Card>
 
           <Card className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Enrollment History</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              {isBn ? 'এনরোলমেন্ট প্রিভিউ (ডেমো)' : 'Enrollment Preview (Demo)'}
+            </h3>
             <div className="space-y-2.5">
               {enrolledCourses.map((c) => (
                 <div
@@ -94,23 +121,32 @@ export function ProfilePage() {
         {/* Right: Editable Academic Details */}
         <Card padding="p-6" className="lg:col-span-8">
           <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-5">
-            Academic & Contact Information
+            {isBn ? 'শিক্ষাগত ও যোগাযোগের তথ্য' : 'Academic & Contact Information'}
           </h3>
-          <form onSubmit={handleSave} className="space-y-4">
+          <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input label="Full Name" value={name} onChange={(e) => setName(e.target.value)} />
-              <Input label="Mobile Number" value={mobile} onChange={(e) => setMobile(e.target.value)} />
+              <Input
+                label={isBn ? 'পূর্ণ নাম' : 'Full Name'}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <Input
+                label={isBn ? 'মোবাইল নম্বর' : 'Phone Number'}
+                value={mobile}
+                onChange={(e) => setMobile(e.target.value)}
+              />
             </div>
 
             <Input
-              label="School / College Institution"
+              label={isBn ? 'স্কুল / কলেজের নাম' : 'School / College Institution'}
               value={institution}
               onChange={(e) => setInstitution(e.target.value)}
+              placeholder={isBn ? 'যেমন: নটর ডেম কলেজ' : 'e.g., Notre Dame College'}
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Select
-                label="Target Admission Track"
+                label={isBn ? 'লক্ষ্য নির্ধারিত ট্র্যাক' : 'Target Admission Track'}
                 value={track}
                 onChange={(e) => setTrack(e.target.value as AcademicTrack)}
                 options={[
@@ -121,7 +157,7 @@ export function ProfilePage() {
                 ]}
               />
               <Select
-                label="Target Exam Year"
+                label={isBn ? 'পরীক্ষার সাল' : 'Target Exam Year'}
                 value={targetYear}
                 onChange={(e) => setTargetYear(e.target.value)}
                 options={[
@@ -132,11 +168,21 @@ export function ProfilePage() {
               />
             </div>
 
-            <div className="pt-3 flex items-center justify-between gap-4 border-t border-slate-100 dark:border-white/10">
+            <div className="pt-3 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 dark:border-white/10">
               <p className="text-xs text-slate-500">
-                Parent / Guardian portal linking will require explicit student consent in Phase 13.
+                {isBn
+                  ? 'অ্যাকাউন্ট রোল (Student / Teacher / Admin) কেবল অ্যাডমিন পরিবর্তন করতে পারবেন।'
+                  : 'Account role changes are restricted to administrators.'}
               </p>
-              <PrimaryButton type="submit">Save Profile (Demo)</PrimaryButton>
+              <PrimaryButton type="submit" disabled={saving}>
+                {saving
+                  ? isBn
+                    ? 'সংরক্ষণ হচ্ছে...'
+                    : 'Saving...'
+                  : isBn
+                  ? 'প্রোফাইল সংরক্ষণ করুন'
+                  : 'Save Profile'}
+              </PrimaryButton>
             </div>
           </form>
         </Card>

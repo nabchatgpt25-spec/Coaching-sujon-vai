@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Strict schema & boundary validation for User documents
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'phone', 'role', 'createdAt']) &&
+        data.keys().hasOnly([
+          'uid',
+          'name',
+          'email',
+          'phone',
+          'role',
+          'createdAt',
+          'institution',
+          'targetTrack',
+          'targetYear',
+          'hidePublicRank'
+        ]) &&
+        data.uid is string &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 120 &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        data.phone is string &&
+        data.phone.size() <= 30 &&
+        data.role in ['student', 'teacher', 'admin'] &&
+        data.createdAt is timestamp &&
+        (!('institution' in data) || (data.institution is string && data.institution.size() <= 160)) &&
+        (!('targetTrack' in data) || (data.targetTrack in ['medical', 'engineering', 'university', 'hsc'])) &&
+        (!('targetYear' in data) || (data.targetYear is string && data.targetYear.size() <= 10)) &&
+        (!('hidePublicRank' in data) || (data.hidePublicRank is bool));
+    }
+
+    match /users/{userId} {
+      // Users can read only their own user document; admins can read/list for role management
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      // On signup, role is strictly enforced as 'student' with server timestamp
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUser(incoming(), userId) &&
+        incoming().role == 'student' &&
+        incoming().createdAt == request.time;
+
+      // Users can edit only their own non-role fields; only admins can change roles
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUser(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'phone',
+              'institution',
+              'targetTrack',
+              'targetYear',
+              'hidePublicRank'
+            ])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['role'])
+          )
+        );
+
+      allow delete: if false;
+    }
+  }
+}

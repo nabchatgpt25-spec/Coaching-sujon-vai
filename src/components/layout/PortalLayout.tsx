@@ -18,6 +18,7 @@ import {
   Languages,
   LayoutDashboard,
   LifeBuoy,
+  LogOut,
   Menu,
   MessageSquare,
   Moon,
@@ -37,7 +38,6 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { COURSES, INSTRUCTORS } from '../../data/demoData';
-import { UserRole } from '../../types/eduverse';
 import {
   Avatar,
   AvatarGroup,
@@ -71,8 +71,29 @@ export function PortalLayout({
   children: React.ReactNode;
   breadcrumb: string;
 }) {
-  const { theme, toggleTheme, language, toggleLanguage, copy, role, switchRole, user, pushToast } = useApp();
+  const { theme, toggleTheme, language, toggleLanguage, copy, role, user, logout, pushToast } = useApp();
   const navigate = useNavigate();
+
+  const displayName = user?.name || 'EDUVERSE User';
+  const displayEmail = user?.email || '';
+  const roleLabel =
+    role === 'admin'
+      ? language === 'bn'
+        ? 'অ্যাডমিন'
+        : 'Admin'
+      : role === 'teacher'
+      ? language === 'bn'
+        ? 'শিক্ষক'
+        : 'Teacher'
+      : language === 'bn'
+      ? 'শিক্ষার্থী'
+      : 'Student';
+
+  const handleLogout = async () => {
+    await logout();
+    setMobileOpen(false);
+    navigate('/login');
+  };
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -199,8 +220,8 @@ export function PortalLayout({
       id: 'ADMIN',
       title: 'OPERATIONS',
       items: [
-        { to: '/admin', label: copy.adminCenter, icon: ShieldCheck, end: true },
-        { to: '/teacher', label: 'Faculty Overview', icon: Users },
+        { to: '/teacher', label: copy.teacherHub, icon: GraduationCap, end: true },
+        { to: '/admin', label: copy.adminCenter, icon: ShieldCheck },
         { to: '/courses', label: 'Public Catalog', icon: Compass },
         { to: '/dashboard/settings', label: 'Platform Settings', icon: Settings },
       ],
@@ -228,13 +249,6 @@ export function PortalLayout({
       }));
     return [...matchedCourses, ...matchedNav];
   }, [searchQuery, activeGroups]);
-
-  const handleRoleSwitch = (nextRole: UserRole) => {
-    switchRole(nextRole);
-    if (nextRole === 'student') navigate('/dashboard');
-    if (nextRole === 'teacher') navigate('/teacher');
-    if (nextRole === 'admin') navigate('/admin');
-  };
 
   const toggleGroup = (id: string) => {
     setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -353,8 +367,8 @@ export function PortalLayout({
         )}
       </div>
 
-      {/* Footer Quick Link */}
-      <div className="p-2.5 border-t border-slate-200 dark:border-white/10 shrink-0">
+      {/* Footer Quick Link & Logout */}
+      <div className="p-2.5 border-t border-slate-200 dark:border-white/10 shrink-0 space-y-1">
         <Link
           to="/"
           onClick={() => setMobileOpen(false)}
@@ -363,8 +377,18 @@ export function PortalLayout({
           }`}
         >
           <Home className="w-4 h-4 shrink-0" />
-          {(!collapsed || isMobile) && <span>Public Website</span>}
+          {(!collapsed || isMobile) && <span>{language === 'bn' ? 'মূল ওয়েবসাইট' : 'Public Website'}</span>}
         </Link>
+        <button
+          type="button"
+          onClick={() => void handleLogout()}
+          className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer ${
+            collapsed && !isMobile ? 'justify-center' : ''
+          }`}
+        >
+          <LogOut className="w-4 h-4 shrink-0" />
+          {(!collapsed || isMobile) && <span>{language === 'bn' ? 'লগআউট' : 'Logout'}</span>}
+        </button>
       </div>
     </div>
   );
@@ -414,12 +438,12 @@ export function PortalLayout({
             <div className="min-w-0">
               <Breadcrumb
                 items={[
-                  { label: 'EDUVERSE', to: '/dashboard' },
+                  { label: 'EDUVERSE', to: role === 'teacher' || role === 'admin' ? '/teacher' : '/dashboard' },
                   { label: breadcrumb },
                 ]}
               />
               <p className="hidden xl:block text-[11px] text-[#176B9A] dark:text-[#20B8C5] truncate">
-                {copy.demoBanner}
+                {roleLabel} · {displayName}
               </p>
             </div>
           </div>
@@ -463,16 +487,16 @@ export function PortalLayout({
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </IconButton>
 
-            {/* Student Avatar & Profile Dropdown */}
+            {/* User Avatar & Profile Dropdown */}
             <Dropdown
               trigger={
                 <button
                   type="button"
                   className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#101827] pl-1.5 pr-2.5 py-1 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
                 >
-                  <Avatar name={user.name} src={user.avatarUrl} size="sm" />
+                  <Avatar name={displayName} src={user?.avatarUrl} size="sm" />
                   <span className="hidden xl:inline text-xs font-medium text-slate-800 dark:text-slate-200 max-w-[110px] truncate">
-                    {user.name.split(' ')[0]}
+                    {displayName.split(' ')[0]}
                   </span>
                   <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                 </button>
@@ -481,28 +505,11 @@ export function PortalLayout({
               {(close) => (
                 <div className="text-xs">
                   <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-white/10">
-                    <p className="font-semibold text-slate-900 dark:text-white truncate">{user.name}</p>
-                    <p className="text-slate-500 truncate">{user.email}</p>
-                  </div>
-
-                  <div className="py-1 border-b border-slate-200 dark:border-white/10">
-                    <p className="px-3.5 py-1 text-[10px] font-semibold text-slate-400">DEMO ROLE SWITCH</p>
-                    {(['student', 'teacher', 'admin'] as UserRole[]).map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => {
-                          handleRoleSwitch(r);
-                          close();
-                        }}
-                        className={`w-full text-left px-3.5 py-1.5 capitalize flex items-center justify-between hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer ${
-                          role === r ? 'text-[#176B9A] dark:text-[#20B8C5] font-semibold' : 'text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        <span>{r} Workspace</span>
-                        {role === r && <span>Active</span>}
-                      </button>
-                    ))}
+                    <p className="font-semibold text-slate-900 dark:text-white truncate">{displayName}</p>
+                    <p className="text-slate-500 truncate">{displayEmail}</p>
+                    <span className="mt-1 inline-block rounded bg-[#20B8C5]/15 text-[#176B9A] dark:text-[#20B8C5] px-2 py-0.5 text-[10px] font-semibold">
+                      {roleLabel}
+                    </span>
                   </div>
 
                   <div className="py-1">
@@ -514,7 +521,7 @@ export function PortalLayout({
                       }}
                       className="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
                     >
-                      My Profile
+                      {language === 'bn' ? 'আমার প্রোফাইল' : 'My Profile'}
                     </button>
                     <button
                       type="button"
@@ -524,7 +531,7 @@ export function PortalLayout({
                       }}
                       className="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
                     >
-                      Settings & Language ({language.toUpperCase()})
+                      {language === 'bn' ? 'সেটিংস ও ভাষা' : 'Settings & Language'} ({language.toUpperCase()})
                     </button>
                     <button
                       type="button"
@@ -534,7 +541,19 @@ export function PortalLayout({
                       }}
                       className="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
                     >
-                      Public Marketplace
+                      {language === 'bn' ? 'মূল ওয়েবসাইট' : 'Public Website'}
+                    </button>
+                    <div className="my-1 border-t border-slate-200 dark:border-white/10" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
+                        void handleLogout();
+                      }}
+                      className="w-full text-left px-3.5 py-2 text-rose-600 dark:text-rose-400 font-semibold hover:bg-rose-500/10 cursor-pointer flex items-center gap-2"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>{language === 'bn' ? 'লগআউট' : 'Logout'}</span>
                     </button>
                   </div>
                 </div>

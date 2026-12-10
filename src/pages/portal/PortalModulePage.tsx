@@ -178,9 +178,9 @@ export function PortalModulePage({ kind }: { kind: ModuleKind }) {
               { rank: 2, name: 'Nusrat Jahan', batch: 'ENG-26-A1', pts: 3310, acc: '93%' },
               {
                 rank: 3,
-                name: user.hidePublicRank ? 'Anonymous Candidate (You)' : `${user.name} (You)`,
+                name: user?.hidePublicRank ? 'Anonymous Candidate (You)' : `${user?.name ?? 'Student'} (You)`,
                 batch: 'ENG-26-A1',
-                pts: user.learningPoints,
+                pts: user?.learningPoints ?? 0,
                 acc: '88%',
               },
               { rank: 4, name: 'Farhan Sadik', batch: 'ENG-26-A1', pts: 2710, acc: '86%' },

@@ -79,8 +79,8 @@ export function SettingsPage() {
             },
             {
               label: 'Hide my name from public batch leaderboards',
-              checked: user.hidePublicRank,
-              onToggle: () => updateStudentProfile({ hidePublicRank: !user.hidePublicRank }),
+              checked: Boolean(user?.hidePublicRank),
+              onToggle: () => void updateStudentProfile({ hidePublicRank: !user?.hidePublicRank }),
             },
           ].map((item) => (
             <label key={item.label} className="flex items-center justify-between gap-4 cursor-pointer">
@@ -96,8 +96,10 @@ export function SettingsPage() {
         </div>
 
         <div className="p-5 flex items-center justify-between gap-4">
-          <p className="text-xs text-slate-500">Preferences persist locally in your browser in demo mode.</p>
-          <PrimaryButton onClick={() => pushToast('Settings preferences saved locally', 'success')}>
+          <p className="text-xs text-slate-500">
+            Privacy settings sync to your account; theme &amp; notification toggles save in this browser.
+          </p>
+          <PrimaryButton onClick={() => pushToast('Settings preferences saved', 'success')}>
             Save Preferences
           </PrimaryButton>
         </div>

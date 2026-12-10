@@ -1,12 +1,36 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
-  COURSES,
-  DEMO_USERS,
+  User as FirebaseUser,
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+} from 'firebase/auth';
+import {
+  doc,
+  getDoc,
+  onSnapshot,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import {
   EXAM_RESULTS_HISTORY,
   INITIAL_STUDY_TASKS,
 } from '../data/demoData';
 import { UI_COPY } from '../data/translations';
 import {
+  OperationType,
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+} from '../firebase';
+import {
+  AcademicTrack,
   ExamResultSummary,
   LanguageCode,
   StudyTask,
@@ -27,12 +51,32 @@ interface NotificationPrefs {
   liveAlerts: boolean;
 }
 
-type StudentProfileUpdates = Partial<
+export interface FirestoreUserRecord {
+  uid: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: UserRole;
+  createdAt?: unknown;
+  institution?: string;
+  targetTrack?: AcademicTrack;
+  targetYear?: string;
+  hidePublicRank?: boolean;
+}
+
+type ProfileUpdates = Partial<
   Pick<
     UserProfile,
-    'name' | 'email' | 'mobile' | 'institution' | 'targetTrack' | 'targetYear' | 'hidePublicRank'
+    'name' | 'phone' | 'mobile' | 'institution' | 'targetTrack' | 'targetYear' | 'hidePublicRank'
   >
 >;
+
+interface SignUpPayload {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+}
 
 interface AppContextValue {
   theme: ThemeMode;
@@ -40,10 +84,17 @@ interface AppContextValue {
   language: LanguageCode;
   toggleLanguage: () => void;
   copy: (typeof UI_COPY)['en'];
-  role: UserRole;
-  switchRole: (nextRole: UserRole) => void;
-  user: UserProfile;
-  updateStudentProfile: (updates: StudentProfileUpdates, toastMessage?: string) => void;
+  authReady: boolean;
+  firebaseUser: FirebaseUser | null;
+  role: UserRole | null;
+  user: UserProfile | null;
+  signUpWithEmail: (payload: SignUpPayload) => Promise<UserRole>;
+  loginWithEmail: (email: string, password: string) => Promise<UserRole>;
+  loginWithGoogle: () => Promise<UserRole>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  logout: () => Promise<void>;
+  updateStudentProfile: (updates: ProfileUpdates, toastMessage?: string) => Promise<void>;
+  updateUserRoleByAdmin: (targetUid: string, nextRole: UserRole) => Promise<void>;
   notificationPrefs: NotificationPrefs;
   updateNotificationPrefs: (prefs: Partial<NotificationPrefs>) => void;
   enrolledCourseIds: string[];
@@ -80,6 +131,59 @@ function writeStoredValue(key: string, value: string): void {
   }
 }
 
+function normalizeRole(raw: unknown): UserRole {
+  if (raw === 'teacher' || raw === 'admin') return raw;
+  return 'student';
+}
+
+function normalizeTrack(raw: unknown): AcademicTrack {
+  if (raw === 'medical' || raw === 'engineering' || raw === 'university' || raw === 'hsc') {
+    return raw;
+  }
+  return 'engineering';
+}
+
+function buildUserProfile(fbUser: FirebaseUser, data: Partial<FirestoreUserRecord>): UserProfile {
+  const name =
+    (typeof data.name === 'string' && data.name.trim()) ||
+    fbUser.displayName?.trim() ||
+    fbUser.email?.split('@')[0] ||
+    'Student';
+  const email = (typeof data.email === 'string' && data.email) || fbUser.email || '';
+  const phone = (typeof data.phone === 'string' && data.phone) || fbUser.phoneNumber || '';
+  const institution = typeof data.institution === 'string' ? data.institution : '';
+  const targetTrack = normalizeTrack(data.targetTrack);
+  const targetYear = typeof data.targetYear === 'string' && data.targetYear ? data.targetYear : '2026';
+  const role = normalizeRole(data.role);
+
+  let completion = 40;
+  if (name) completion += 15;
+  if (email) completion += 15;
+  if (phone) completion += 15;
+  if (institution) completion += 15;
+
+  return {
+    id: fbUser.uid,
+    uid: fbUser.uid,
+    name,
+    email,
+    role,
+    phone,
+    mobile: phone,
+    createdAt: data.createdAt,
+    targetTrack,
+    targetYear,
+    institution,
+    avatarUrl: fbUser.photoURL ?? undefined,
+    profileCompletion: Math.min(100, completion),
+    studyStreakDays: 0,
+    dailyGoalMinutes: 180,
+    todayStudiedMinutes: 0,
+    learningPoints: 0,
+    hidePublicRank: Boolean(data.hidePublicRank),
+  };
+}
+
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -101,18 +205,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   });
 
-  const [role, setRole] = useState<UserRole>(() => {
-    try {
-      const saved = localStorage.getItem('eduverse_demo_role');
-      return saved === 'teacher' || saved === 'admin' ? saved : 'student';
-    } catch {
-      return 'student';
-    }
-  });
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [authReady, setAuthReady] = useState(false);
 
-  const [studentOverrides, setStudentOverrides] = useState<StudentProfileUpdates>(() =>
-    readStoredJson<StudentProfileUpdates>('eduverse_student_profile', {})
-  );
+  // Prevents snapshot race condition during initial signup / Google first-login document creation
+  const creatingUserDocUidRef = useRef<string | null>(null);
 
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>(() =>
     readStoredJson<NotificationPrefs>('eduverse_notif_prefs', {
@@ -140,6 +238,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [examResults, setExamResults] = useState<ExamResultSummary[]>(() =>
     readStoredJson<ExamResultSummary[]>('eduverse_exam_results', EXAM_RESULTS_HISTORY)
   );
+
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   useEffect(() => {
@@ -149,29 +248,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } else {
       root.classList.remove('dark');
     }
-    try {
-      localStorage.setItem('eduverse_theme', theme);
-    } catch {
-      // ignore storage errors
-    }
+    writeStoredValue('eduverse_theme', theme);
   }, [theme]);
 
   useEffect(() => {
     document.documentElement.lang = language;
-    try {
-      localStorage.setItem('eduverse_lang', language);
-    } catch {
-      // ignore storage errors
-    }
+    writeStoredValue('eduverse_lang', language);
   }, [language]);
-
-  useEffect(() => {
-    writeStoredValue('eduverse_demo_role', role);
-  }, [role]);
-
-  useEffect(() => {
-    writeStoredValue('eduverse_student_profile', JSON.stringify(studentOverrides));
-  }, [studentOverrides]);
 
   useEffect(() => {
     writeStoredValue('eduverse_notif_prefs', JSON.stringify(notificationPrefs));
@@ -197,6 +280,56 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     writeStoredValue('eduverse_exam_results', JSON.stringify(examResults));
   }, [examResults]);
 
+  // Real Firebase Auth listener + live Firestore user document sync
+  useEffect(() => {
+    let unsubUserDoc: (() => void) | null = null;
+
+    const unsubAuth = onAuthStateChanged(auth, (nextFbUser) => {
+      if (unsubUserDoc) {
+        unsubUserDoc();
+        unsubUserDoc = null;
+      }
+
+      setFirebaseUser(nextFbUser);
+
+      if (!nextFbUser) {
+        setUser(null);
+        setAuthReady(true);
+        return;
+      }
+
+      const userPath = `users/${nextFbUser.uid}`;
+      const userRef = doc(db, 'users', nextFbUser.uid);
+
+      unsubUserDoc = onSnapshot(
+        userRef,
+        (snapshot) => {
+          if (snapshot.exists()) {
+            const data = snapshot.data() as Partial<FirestoreUserRecord>;
+            setUser(buildUserProfile(nextFbUser, data));
+            setAuthReady(true);
+          } else if (creatingUserDocUidRef.current === nextFbUser.uid) {
+            // Signup / Google sign-in is writing the document right now; wait for snapshot update
+            setUser(buildUserProfile(nextFbUser, { role: 'student' }));
+          } else {
+            // Fallback: Auth account exists without a Firestore profile yet
+            setUser(buildUserProfile(nextFbUser, { role: 'student' }));
+            setAuthReady(true);
+          }
+        },
+        (error) => {
+          setAuthReady(true);
+          handleFirestoreError(error, OperationType.GET, userPath);
+        }
+      );
+    });
+
+    return () => {
+      unsubAuth();
+      if (unsubUserDoc) unsubUserDoc();
+    };
+  }, []);
+
   const pushToast = (title: string, tone: ToastItem['tone'] = 'info') => {
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => [...prev, { id, title, tone }]);
@@ -221,16 +354,177 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const switchRole = (nextRole: UserRole) => {
-    setRole(nextRole);
-    const label = nextRole === 'student' ? 'Student' : nextRole === 'teacher' ? 'Teacher' : 'Super Admin';
-    pushToast(`Demo workspace switched to ${label}`, 'info');
+  const ensureFirestoreUserDoc = async (
+    fbUser: FirebaseUser,
+    overrideFields?: { name?: string; phone?: string; email?: string }
+  ): Promise<UserRole> => {
+    const userPath = `users/${fbUser.uid}`;
+    const userRef = doc(db, 'users', fbUser.uid);
+    creatingUserDocUidRef.current = fbUser.uid;
+
+    try {
+      let existingSnap;
+      try {
+        existingSnap = await getDoc(userRef);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.GET, userPath);
+      }
+
+      if (existingSnap.exists()) {
+        const data = existingSnap.data() as Partial<FirestoreUserRecord>;
+        const profile = buildUserProfile(fbUser, data);
+        setUser(profile);
+        setAuthReady(true);
+        return profile.role;
+      }
+
+      const cleanName = (
+        overrideFields?.name ||
+        fbUser.displayName ||
+        fbUser.email?.split('@')[0] ||
+        'Student'
+      )
+        .trim()
+        .slice(0, 120);
+      const cleanEmail = (overrideFields?.email || fbUser.email || '').trim().toLowerCase().slice(0, 160);
+      const cleanPhone = (overrideFields?.phone || fbUser.phoneNumber || '').trim().slice(0, 30);
+
+      const newDocPayload = {
+        uid: fbUser.uid,
+        name: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone,
+        role: 'student' as const,
+        createdAt: serverTimestamp(),
+      };
+
+      try {
+        await setDoc(userRef, newDocPayload);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, userPath);
+      }
+
+      setUser(buildUserProfile(fbUser, newDocPayload));
+      setAuthReady(true);
+      return 'student';
+    } finally {
+      creatingUserDocUidRef.current = null;
+    }
   };
 
-  const updateStudentProfile = (updates: StudentProfileUpdates, toastMessage?: string) => {
-    setStudentOverrides((prev) => ({ ...prev, ...updates }));
-    if (toastMessage) {
-      pushToast(toastMessage, 'success');
+  const signUpWithEmail = async (payload: SignUpPayload): Promise<UserRole> => {
+    const cleanName = payload.name.trim().slice(0, 120);
+    const cleanEmail = payload.email.trim().toLowerCase();
+    const cleanPhone = payload.phone.trim().slice(0, 30);
+
+    const cred = await createUserWithEmailAndPassword(auth, cleanEmail, payload.password);
+    creatingUserDocUidRef.current = cred.user.uid;
+
+    try {
+      await updateProfile(cred.user, { displayName: cleanName });
+    } catch {
+      // Non-fatal if displayName update fails; Firestore doc holds canonical name
+    }
+
+    const userPath = `users/${cred.user.uid}`;
+    const userRef = doc(db, 'users', cred.user.uid);
+    const newDocPayload = {
+      uid: cred.user.uid,
+      name: cleanName,
+      email: (cred.user.email ?? cleanEmail).toLowerCase(),
+      phone: cleanPhone,
+      role: 'student' as const,
+      createdAt: serverTimestamp(),
+    };
+
+    try {
+      await setDoc(userRef, newDocPayload);
+    } catch (err) {
+      creatingUserDocUidRef.current = null;
+      handleFirestoreError(err, OperationType.CREATE, userPath);
+    }
+
+    creatingUserDocUidRef.current = null;
+    setUser(buildUserProfile(cred.user, newDocPayload));
+    setAuthReady(true);
+    return 'student';
+  };
+
+  const loginWithEmail = async (email: string, password: string): Promise<UserRole> => {
+    const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+    return ensureFirestoreUserDoc(cred.user);
+  };
+
+  const loginWithGoogle = async (): Promise<UserRole> => {
+    const cred = await signInWithPopup(auth, googleProvider);
+    return ensureFirestoreUserDoc(cred.user);
+  };
+
+  const sendPasswordReset = async (email: string): Promise<void> => {
+    await sendPasswordResetEmail(auth, email.trim());
+  };
+
+  const logout = async (): Promise<void> => {
+    await signOut(auth);
+    setUser(null);
+    setFirebaseUser(null);
+    pushToast(
+      language === 'bn' ? 'সফলভাবে লগআউট সম্পন্ন হয়েছে' : 'Signed out successfully',
+      'info'
+    );
+  };
+
+  const updateStudentProfile = async (updates: ProfileUpdates, toastMessage?: string): Promise<void> => {
+    if (!firebaseUser) return;
+    const userPath = `users/${firebaseUser.uid}`;
+    const userRef = doc(db, 'users', firebaseUser.uid);
+
+    const safePayload: Record<string, unknown> = {};
+    if (typeof updates.name === 'string' && updates.name.trim()) {
+      safePayload.name = updates.name.trim().slice(0, 120);
+    }
+    const nextPhone = updates.phone ?? updates.mobile;
+    if (typeof nextPhone === 'string') {
+      safePayload.phone = nextPhone.trim().slice(0, 30);
+    }
+    if (typeof updates.institution === 'string') {
+      safePayload.institution = updates.institution.trim().slice(0, 160);
+    }
+    if (updates.targetTrack) {
+      safePayload.targetTrack = updates.targetTrack;
+    }
+    if (typeof updates.targetYear === 'string') {
+      safePayload.targetYear = updates.targetYear.trim().slice(0, 10);
+    }
+    if (typeof updates.hidePublicRank === 'boolean') {
+      safePayload.hidePublicRank = updates.hidePublicRank;
+    }
+
+    if (Object.keys(safePayload).length === 0) return;
+
+    try {
+      await updateDoc(userRef, safePayload);
+      if (toastMessage) {
+        pushToast(toastMessage, 'success');
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, userPath);
+    }
+  };
+
+  const updateUserRoleByAdmin = async (targetUid: string, nextRole: UserRole): Promise<void> => {
+    if (!firebaseUser || user?.role !== 'admin') {
+      throw new Error('Only administrators can update user roles.');
+    }
+    const userPath = `users/${targetUid}`;
+    try {
+      await updateDoc(doc(db, 'users', targetUid), { role: nextRole });
+      pushToast(
+        language === 'bn' ? 'ব্যবহারকারীর রোল আপডেট হয়েছে' : `User role updated to ${nextRole}`,
+        'success'
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, userPath);
     }
   };
 
@@ -240,12 +534,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const enrollInCourse = (courseId: string) => {
     if (enrolledCourseIds.includes(courseId)) {
-      pushToast('Already active in your Demo Enrolled Courses', 'info');
+      pushToast(
+        language === 'bn' ? 'কোর্সটি ইতিমধ্যে সক্রিয় রয়েছে' : 'Already active in your courses',
+        'info'
+      );
       return;
     }
-    const course = COURSES.find((c) => c.id === courseId);
     setEnrolledCourseIds((prev) => [...prev, courseId]);
-    pushToast(`Demo enrollment unlocked: ${course?.title ?? 'Course'}`, 'success');
+    pushToast(
+      language === 'bn' ? 'কোর্স আনলক হয়েছে (ডেমো)' : 'Course unlocked in portal (Demo)',
+      'success'
+    );
   };
 
   const toggleLessonComplete = (lessonId: string) => {
@@ -290,11 +589,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const recordDemoExamResult = (result: ExamResultSummary) => {
     setExamResults((prev) => [result, ...prev]);
-    pushToast(`Demo exam submitted · Score ${result.score}/${result.totalMarks}`, 'success');
+    pushToast(`Exam submitted · Score ${result.score}/${result.totalMarks}`, 'success');
   };
-
-  const activeUser: UserProfile =
-    role === 'student' ? { ...DEMO_USERS.student, ...studentOverrides } : DEMO_USERS[role];
 
   return (
     <AppContext.Provider
@@ -304,10 +600,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         language,
         toggleLanguage,
         copy: UI_COPY[language],
-        role,
-        switchRole,
-        user: activeUser,
+        authReady,
+        firebaseUser,
+        role: user?.role ?? null,
+        user,
+        signUpWithEmail,
+        loginWithEmail,
+        loginWithGoogle,
+        sendPasswordReset,
+        logout,
         updateStudentProfile,
+        updateUserRoleByAdmin,
         notificationPrefs,
         updateNotificationPrefs,
         enrolledCourseIds,

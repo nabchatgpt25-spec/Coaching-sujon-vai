@@ -1,0 +1,72 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered EDUVERSE user account profile and role-based access control record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication UID matching the Firestore document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Primary email address of the user."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Phone number of the user."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "teacher", "admin"],
+          "description": "User role. Always 'student' at signup; only existing admins may promote."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded at account creation."
+        },
+        "institution": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional school or college institution name."
+        },
+        "targetTrack": {
+          "type": "string",
+          "enum": ["medical", "engineering", "university", "hsc"],
+          "description": "Optional target admission track."
+        },
+        "targetYear": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Optional target examination year."
+        },
+        "hidePublicRank": {
+          "type": "boolean",
+          "description": "Optional privacy toggle for public batch rankings."
+        }
+      },
+      "required": ["uid", "name", "email", "phone", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
+      },
+      "description": "User profile and RBAC role documents keyed by Firebase Authentication UID."
+    }
+  }
+}

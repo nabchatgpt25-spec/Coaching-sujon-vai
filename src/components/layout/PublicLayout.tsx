@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ExternalLink,
   Languages,
+  LogOut,
   Mail,
   MapPin,
   Menu,
@@ -10,6 +11,7 @@ import {
   Moon,
   Phone,
   Sun,
+  User as UserIcon,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -86,11 +88,20 @@ const LEGAL_COPY: Record<
 };
 
 export function PublicLayout({ children }: { children: React.ReactNode }) {
-  const { theme, toggleTheme, language, toggleLanguage } = useApp();
+  const { theme, toggleTheme, language, toggleLanguage, user, authReady, logout } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activePolicy, setActivePolicy] = useState<LegalPolicyKey>(null);
 
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const dashboardPath = user?.role === 'teacher' || user?.role === 'admin' ? '/teacher' : '/dashboard';
+
+  const handleLogout = async () => {
+    await logout();
+    setMobileOpen(false);
+    navigate('/');
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -108,11 +119,11 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col bg-[#F5F7FB] text-slate-900 dark:bg-[#0B1324] dark:text-slate-100 transition-colors overflow-x-hidden">
       {/* Section 1: Sticky Navbar */}
       <header className="sticky top-0 z-40 h-16 border-b border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#0B1324]/95 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-8">
+        <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-6">
           {/* Zone 1: Brand Wordmark */}
           <Link
             to="/"
-            className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 font-display focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B8C5] rounded"
+            className="text-base sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 font-display focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B8C5] rounded"
           >
             <span className="text-[#176B9A] dark:text-[#20B8C5]">EDU</span>VERSE
           </Link>
@@ -133,31 +144,54 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             </NavLink>
           </nav>
 
-          {/* Zone 3: Language Toggle, Login, Enroll & Mobile Hamburger */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Zone 3: Language Toggle, Auth Actions (Login/Sign up or Name/Logout) & Mobile Hamburger */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 min-w-0">
             <button
               type="button"
               onClick={toggleLanguage}
               aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#131F35] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#20B8C5]/60 transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[36px]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#131F35] px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#20B8C5]/60 transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[36px]"
             >
-              <Languages className="w-3.5 h-3.5 text-[#176B9A] dark:text-[#20B8C5] shrink-0" />
+              <Languages className="hidden sm:inline w-3.5 h-3.5 text-[#176B9A] dark:text-[#20B8C5] shrink-0" />
               <span>{language === 'bn' ? LANDING_NAV_COPY.langSwitchToEn : LANDING_NAV_COPY.langSwitchToBn}</span>
             </button>
 
-            <Link
-              to="/login"
-              className="hidden sm:inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
-            >
-              {pickText(LANDING_NAV_COPY.login, language)}
-            </Link>
+            {authReady && user ? (
+              <>
+                <Link
+                  to={dashboardPath}
+                  title={user.name}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#131F35] px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-white hover:border-[#20B8C5]/60 transition-colors min-h-[36px] max-w-[84px] sm:max-w-[160px]"
+                >
+                  <UserIcon className="hidden sm:inline w-3.5 h-3.5 text-[#20B8C5] shrink-0" />
+                  <span className="truncate">{user.name}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white px-2 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer"
+                >
+                  <LogOut className="hidden sm:inline w-3.5 h-3.5 shrink-0" />
+                  <span>{pickText(LANDING_NAV_COPY.logout, language)}</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-white/15 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0 min-h-[36px]"
+                >
+                  {pickText(LANDING_NAV_COPY.login, language)}
+                </Link>
 
-            <Link
-              to="/register"
-              className="inline-flex items-center justify-center rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white px-3 sm:px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]/60"
-            >
-              {pickText(LANDING_NAV_COPY.enroll, language)}
-            </Link>
+                <Link
+                  to="/register"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]/60"
+                >
+                  {pickText(LANDING_NAV_COPY.signUp, language)}
+                </Link>
+              </>
+            )}
 
             <button
               type="button"
@@ -168,9 +202,9 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                   ? pickText(LANDING_NAV_COPY.closeMenuLabel, language)
                   : pickText(LANDING_NAV_COPY.menuLabel, language)
               }
-              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#131F35] text-slate-700 dark:text-slate-200 cursor-pointer shrink-0"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#131F35] text-slate-700 dark:text-slate-200 cursor-pointer shrink-0"
             >
-              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
@@ -228,12 +262,14 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               >
                 {pickText(LANDING_NAV_COPY.faq, language)}
               </Link>
-              <Link
-                to="/dashboard"
-                className="py-2.5 px-3 rounded-lg text-[#176B9A] dark:text-[#20B8C5] font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
-              >
-                {pickText(LANDING_NAV_COPY.portal, language)}
-              </Link>
+              {user && (
+                <Link
+                  to={dashboardPath}
+                  className="py-2.5 px-3 rounded-lg text-[#176B9A] dark:text-[#20B8C5] font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
+                >
+                  {pickText(LANDING_NAV_COPY.dashboard, language)} ({user.name})
+                </Link>
+              )}
             </nav>
 
             <div className="pt-3 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
@@ -250,20 +286,31 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                 </span>
               </button>
 
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/login"
-                  className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-white/15 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200"
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#F97316] text-white px-4 py-2 text-xs font-semibold cursor-pointer"
                 >
-                  {pickText(LANDING_NAV_COPY.login, language)}
-                </Link>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center justify-center rounded-lg bg-[#F97316] text-white px-4 py-2 text-xs font-semibold"
-                >
-                  {pickText(LANDING_NAV_COPY.enroll, language)}
-                </Link>
-              </div>
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{pickText(LANDING_NAV_COPY.logout, language)}</span>
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-white/15 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200"
+                  >
+                    {pickText(LANDING_NAV_COPY.login, language)}
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="inline-flex items-center justify-center rounded-lg bg-[#F97316] text-white px-4 py-2 text-xs font-semibold"
+                  >
+                    {pickText(LANDING_NAV_COPY.signUp, language)}
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         )}

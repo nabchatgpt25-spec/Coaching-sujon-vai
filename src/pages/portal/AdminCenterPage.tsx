@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { ADMIN_ORDERS, ADMIN_STUDENTS } from '../../data/demoData';
 import { TRACK_LABELS } from '../../data/translations';
 import { StatCard } from '../../components/ui/Primitives';
+import { AdminRoleManager } from '../../components/portal/AdminRoleManager';
 
 export function AdminCenterPage() {
   const { pushToast } = useApp();
@@ -46,6 +47,9 @@ export function AdminCenterPage() {
         <StatCard label="Exam Participation" value="91.4%" subtext="Weekly batch average" />
         <StatCard label="Pending Refund Requests" value="1" subtext="Requires verification" accentTone="violet" />
       </div>
+
+      {/* Live Firestore Role Management */}
+      <AdminRoleManager />
 
       {/* Student Directory Table */}
       <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#101827] overflow-hidden">

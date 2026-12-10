@@ -177,7 +177,7 @@ export function AiTutorPage() {
           mode: payload.activeMode,
           language: responseLang,
           subject,
-          track: user.targetTrack,
+          track: user?.targetTrack ?? 'engineering',
           history: historySnapshot,
           mcq: payload.mcq,
         }),

@@ -42,7 +42,14 @@ export function StudentDashboardPage() {
   const [perfFilter, setPerfFilter] = useState<'Tests' | 'Reading' | 'Quizzes' | 'Revision'>('Tests');
 
   const enrolledCourses = COURSES.filter((c) => enrolledCourseIds.includes(c.id));
-  const dailyGoalPct = Math.min(100, Math.round((user.todayStudiedMinutes / user.dailyGoalMinutes) * 100));
+  const displayName = user?.name ?? 'Student';
+  const targetTrack = user?.targetTrack ?? 'engineering';
+  const targetYear = user?.targetYear ?? '2026';
+  const dailyGoalMinutes = user?.dailyGoalMinutes ?? 180;
+  const todayStudiedMinutes = user?.todayStudiedMinutes ?? 0;
+  const learningPoints = user?.learningPoints ?? 0;
+  const studyStreakDays = user?.studyStreakDays ?? 0;
+  const dailyGoalPct = Math.min(100, Math.round((todayStudiedMinutes / Math.max(1, dailyGoalMinutes)) * 100));
   const completedTasksCount = studyTasks.filter((t) => t.completed).length;
   const tasksCompletionPct = Math.round((completedTasksCount / Math.max(1, studyTasks.length)) * 100);
 
@@ -77,10 +84,10 @@ export function StudentDashboardPage() {
         {/* Top Greeting + Study/Test Mode Switch */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Avatar name={user.name} src={user.avatarUrl} size="md" />
+            <Avatar name={displayName} src={user?.avatarUrl} size="md" />
             <div className="min-w-0">
               <p className="text-base font-bold text-slate-900 dark:text-white truncate">
-                {user.name.split(' ')[0]} 👋
+                {displayName.split(' ')[0]} 👋
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">Welcome Back</p>
             </div>
@@ -341,8 +348,8 @@ export function StudentDashboardPage() {
               <span className="text-[#8B5CF6] font-mono text-lg tracking-widest select-none">//</span>
             </div>
             <p className="text-xs text-slate-400">
-              {language === 'bn' ? TRACK_LABELS[user.targetTrack].bn : TRACK_LABELS[user.targetTrack].en} · Target{' '}
-              {user.targetYear}
+              {language === 'bn' ? TRACK_LABELS[targetTrack].bn : TRACK_LABELS[targetTrack].en} · Target{' '}
+              {targetYear}
             </p>
           </div>
           <Link
@@ -377,7 +384,7 @@ export function StudentDashboardPage() {
             },
             {
               label: 'Learning Points',
-              value: user.learningPoints.toLocaleString(),
+              value: learningPoints.toLocaleString(),
               delta: '+8.2%',
               pts: [15, 19, 22, 20, 27, 33, 39],
             },
@@ -543,7 +550,7 @@ export function StudentDashboardPage() {
                 {
                   title: 'Attendance Rate',
                   value: '92%',
-                  delta: `▲ ${user.studyStreakDays}d`,
+                  delta: `▲ ${studyStreakDays}d`,
                   sub: 'Based on daily target',
                   bg: 'bg-[#FFE4E6] border-[#FECDD3]',
                   to: '/dashboard/planner',

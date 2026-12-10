@@ -21,14 +21,15 @@ export function CommunityPage() {
   const handleCreatePost = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newBody.trim()) return;
+    const track = user?.targetTrack ?? 'engineering';
     setPosts((prev) => [
       {
         id: `pst_${Date.now()}`,
-        authorName: user.name,
-        authorRole: user.role === 'teacher' ? 'Teacher' : 'Student',
-        batchLabel: trackBatchMap[user.targetTrack],
-        subjectEn: user.targetTrack === 'medical' ? 'Biology' : 'Physics',
-        subjectBn: user.targetTrack === 'medical' ? 'জীববিজ্ঞান' : 'পদার্থবিজ্ঞান',
+        authorName: user?.name ?? 'Student',
+        authorRole: user?.role === 'teacher' || user?.role === 'admin' ? 'Teacher' : 'Student',
+        batchLabel: trackBatchMap[track],
+        subjectEn: track === 'medical' ? 'Biology' : 'Physics',
+        subjectBn: track === 'medical' ? 'জীববিজ্ঞান' : 'পদার্থবিজ্ঞান',
         title: newTitle.trim(),
         body: newBody.trim(),
         repliesCount: 0,

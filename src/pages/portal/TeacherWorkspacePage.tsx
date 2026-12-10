@@ -5,10 +5,12 @@ import { useApp } from '../../context/AppContext';
 import { COMMUNITY_POSTS, COURSES } from '../../data/demoData';
 import { Modal } from '../../components/ui';
 import { StatCard } from '../../components/ui/Primitives';
+import { AdminRoleManager } from '../../components/portal/AdminRoleManager';
 import { Course } from '../../types/eduverse';
 
 export function TeacherWorkspacePage() {
-  const { pushToast } = useApp();
+  const { user, language, pushToast } = useApp();
+  const isBn = language === 'bn';
   const assignedCourses = COURSES.filter((c) => c.instructorId === 'ins_rafiq');
   const [liveTopic, setLiveTopic] = useState('');
   const [liveTime, setLiveTime] = useState('Dec 12 · 08:30 PM BST');
@@ -55,11 +57,27 @@ export function TeacherWorkspacePage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Teacher Workspace</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          {user?.role === 'admin'
+            ? isBn
+              ? 'টিচার ও অ্যাডমিন ড্যাশবোর্ড'
+              : 'Teacher & Admin Workspace'
+            : isBn
+            ? 'টিচার ড্যাশবোর্ড'
+            : 'Teacher Workspace'}
+        </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Manage assigned batches, schedule live doubt clinics, review draft questions, and answer student doubts.
+          {user?.role === 'admin'
+            ? isBn
+              ? 'ব্যবহারকারীদের রোল পরিচালনা, নির্ধারিত ব্যাচ, লাইভ ক্লাস এবং শিক্ষার্থীদের প্রশ্নের উত্তর দিন।'
+              : 'Manage user roles in Firestore, assigned batches, live doubt clinics, and student doubts.'
+            : isBn
+            ? 'নির্ধারিত ব্যাচ, লাইভ ক্লাস, ড্রাফট প্রশ্ন এবং শিক্ষার্থীদের প্রশ্নের উত্তর পরিচালনা করুন।'
+            : 'Manage assigned batches, schedule live doubt clinics, review draft questions, and answer student doubts.'}
         </p>
       </div>
+
+      {user?.role === 'admin' && <AdminRoleManager />}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label="Assigned Courses" value={assignedCourses.length} subtext="ENG-26-A1 active" accentTone="cyan" />

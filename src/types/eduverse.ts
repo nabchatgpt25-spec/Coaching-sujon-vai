@@ -8,10 +8,13 @@ export type LanguageCode = 'en' | 'bn';
 
 export interface UserProfile {
   id: string;
+  uid: string;
   name: string;
   email: string;
   role: UserRole;
+  phone: string;
   mobile: string;
+  createdAt?: unknown;
   targetTrack: AcademicTrack;
   targetYear: string;
   institution: string;

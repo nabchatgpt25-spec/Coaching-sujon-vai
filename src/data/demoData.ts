@@ -13,63 +13,9 @@ import {
   MistakeRecord,
   StudyRoom,
   StudyTask,
-  UserProfile,
-  UserRole,
 } from '../types/eduverse';
 
 export const HERO_IMAGE_URL = '/src/assets/images/hero_eduverse_campus_1796799513664.jpg';
-
-export const DEMO_USERS: Record<UserRole, UserProfile> = {
-  student: {
-    id: 'stu_tanvir_26',
-    name: 'Tanvir Ahmed (Demo Student)',
-    email: 'student.demo@eduverse.example',
-    role: 'student',
-    mobile: '+880 1700-000000',
-    targetTrack: 'engineering',
-    targetYear: '2026',
-    institution: 'Sample College, Dhaka',
-    profileCompletion: 86,
-    studyStreakDays: 14,
-    dailyGoalMinutes: 180,
-    todayStudiedMinutes: 135,
-    learningPoints: 2840,
-    hidePublicRank: false,
-  },
-  teacher: {
-    id: 'tch_dr_rafiq',
-    name: 'Dr. Rafiqul Islam',
-    email: 'faculty.demo@eduverse.example',
-    role: 'teacher',
-    mobile: '+880 1800-000000',
-    targetTrack: 'engineering',
-    targetYear: '2026',
-    institution: 'Sample Faculty · Engineering Physics Track',
-    avatarUrl: '/src/assets/images/instructor_portrait_lead_1796799513818.jpg',
-    profileCompletion: 100,
-    studyStreakDays: 0,
-    dailyGoalMinutes: 0,
-    todayStudiedMinutes: 0,
-    learningPoints: 0,
-    hidePublicRank: true,
-  },
-  admin: {
-    id: 'adm_mahmud_hq',
-    name: 'Mahmudul Hasan (Demo Admin)',
-    email: 'admin.demo@eduverse.example',
-    role: 'admin',
-    mobile: '+880 1900-000000',
-    targetTrack: 'university',
-    targetYear: '2026',
-    institution: 'EDUVERSE Academic Operations',
-    profileCompletion: 100,
-    studyStreakDays: 0,
-    dailyGoalMinutes: 0,
-    todayStudiedMinutes: 0,
-    learningPoints: 0,
-    hidePublicRank: true,
-  },
-};
 
 export const INSTRUCTORS: Instructor[] = [
   {
