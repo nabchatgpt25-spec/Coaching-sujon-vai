@@ -1,4 +1,5 @@
 import { LanguageCode } from '../types/eduverse';
+import { INSTRUCTORS } from './demoData';
 
 export interface BilingualText {
   bn: string;
@@ -484,20 +485,20 @@ export const LANDING_WHY_US_CARDS: WhyUsCard[] = [
 ];
 
 // ----------------------------------------------------------------------------
-// SECTION 6: TEACHERS (Photo, Name, Qualification, Experience — All Placeholders)
+// SECTION 6: TEACHER SECTION (Sourced from single teacher list in demoData.ts)
 // ----------------------------------------------------------------------------
 export const LANDING_TEACHERS_COPY = {
   heading: {
-    bn: 'আমাদের শিক্ষকমণ্ডলী',
-    en: 'Meet Our Teachers',
+    bn: 'আমাদের শিক্ষক',
+    en: 'Our Teacher',
   },
   subtitle: {
-    bn: 'মেডিকেল, ইঞ্জিনিয়ারিং, বিশ্ববিদ্যালয় ও এইচএসসি বিভাগের অভিজ্ঞ শিক্ষক ও মেন্টরবৃন্দ।',
-    en: 'Subject specialists mentoring Medical, Engineering, University, and HSC candidates.',
+    bn: 'শীঘ্রই আরও অভিজ্ঞ শিক্ষকমণ্ডলী আমাদের টিমে যুক্ত হবেন।',
+    en: 'More subject teachers will join our faculty soon.',
   },
   viewAll: {
-    bn: 'সকল শিক্ষক দেখুন',
-    en: 'View All Teachers',
+    bn: 'শিক্ষক পরিচিতি দেখুন',
+    en: 'View Teacher Profile',
   },
   photoLabel: {
     bn: '[TEACHER PHOTO]',
@@ -516,70 +517,34 @@ export const LANDING_TEACHERS_COPY = {
 export interface LandingTeacher {
   id: string;
   photoUrl: string;
+  initials: string;
   name: BilingualText;
   subject: BilingualText;
   qualification: BilingualText;
   experience: BilingualText;
 }
 
-export const LANDING_TEACHERS: LandingTeacher[] = [
-  {
-    id: 't1',
-    photoUrl: '',
-    name: { bn: '[TEACHER NAME 01]', en: '[TEACHER NAME 01]' },
-    subject: { bn: 'পদার্থবিজ্ঞান', en: 'Physics' },
-    qualification: {
-      bn: '[QUALIFICATION — যেমন: বি.এসসি (ইঞ্জি.), বুয়েট]',
-      en: '[QUALIFICATION — e.g. B.Sc. Engg., BUET]',
-    },
-    experience: {
-      bn: '[NUMBER] বছরের অভিজ্ঞতা',
-      en: '[NUMBER] Years Experience',
-    },
+export const LANDING_TEACHERS: LandingTeacher[] = INSTRUCTORS.map((ins) => ({
+  id: ins.id,
+  photoUrl: ins.avatarUrl ?? '',
+  initials: ins.initials,
+  name: {
+    bn: ins.nameBn ?? ins.name,
+    en: ins.name,
   },
-  {
-    id: 't2',
-    photoUrl: '',
-    name: { bn: '[TEACHER NAME 02]', en: '[TEACHER NAME 02]' },
-    subject: { bn: 'জীববিজ্ঞান', en: 'Biology' },
-    qualification: {
-      bn: '[QUALIFICATION — যেমন: এমবিবিএস, ডিএমসি]',
-      en: '[QUALIFICATION — e.g. MBBS, DMC]',
-    },
-    experience: {
-      bn: '[NUMBER] বছরের অভিজ্ঞতা',
-      en: '[NUMBER] Years Experience',
-    },
+  subject: {
+    bn: ins.subjectBn,
+    en: ins.subjectEn,
   },
-  {
-    id: 't3',
-    photoUrl: '',
-    name: { bn: '[TEACHER NAME 03]', en: '[TEACHER NAME 03]' },
-    subject: { bn: 'রসায়ন', en: 'Chemistry' },
-    qualification: {
-      bn: '[QUALIFICATION — যেমন: অনার্স/মাস্টার্স, ঢাকা বিশ্ববিদ্যালয়]',
-      en: '[QUALIFICATION — e.g. B.Sc. / M.S., Dhaka University]',
-    },
-    experience: {
-      bn: '[NUMBER] বছরের অভিজ্ঞতা',
-      en: '[NUMBER] Years Experience',
-    },
+  qualification: {
+    bn: ins.institutionBn ?? ins.institution,
+    en: ins.institution,
   },
-  {
-    id: 't4',
-    photoUrl: '',
-    name: { bn: '[TEACHER NAME 04]', en: '[TEACHER NAME 04]' },
-    subject: { bn: 'উচ্চতর গণিত', en: 'Higher Math' },
-    qualification: {
-      bn: '[QUALIFICATION — বিশ্ববিদ্যালয় ও ডিগ্রি]',
-      en: '[QUALIFICATION — University & Degree]',
-    },
-    experience: {
-      bn: '[NUMBER] বছরের অভিজ্ঞতা',
-      en: '[NUMBER] Years Experience',
-    },
+  experience: {
+    bn: ins.experienceBn ?? `${ins.experienceYears} বছরের অভিজ্ঞতা`,
+    en: ins.experienceEn ?? `${ins.experienceYears} years experience`,
   },
-];
+}));
 
 // ----------------------------------------------------------------------------
 // SECTION 7: STUDENT SUCCESS STORIES (Placeholders Only)

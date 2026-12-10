@@ -12,69 +12,46 @@ import {
 
 export const HERO_IMAGE_URL = '/src/assets/images/hero_eduverse_campus_1796799513664.jpg';
 
-export const INSTRUCTORS: Instructor[] = [
-  {
-    id: 'ins_rafiq',
-    name: 'Dr. Rafiqul Islam',
-    roleTitle: 'Lead Physics Faculty (Sample Profile)',
-    institution: 'Sample Faculty · Engineering Physics Track',
-    subjectEn: 'Physics',
-    subjectBn: 'পদার্থবিজ্ঞান',
-    tracks: ['engineering', 'hsc'],
-    experienceYears: 14,
-    studentsMentored: 1840,
-    avatarUrl: '/src/assets/images/instructor_portrait_lead_1796799513818.jpg',
-    initials: 'RI',
-    bio: 'Focuses on calculus-based mechanics, electromagnetism, and structured written problem solving for admission candidates.',
-    teachingFocus: ['Newtonian Mechanics & Torque', 'Electromagnetism & Circuits', 'Written Problem Modeling'],
-    isDemoSample: true,
-  },
-  {
-    id: 'ins_farhana',
-    name: 'Dr. Farhana Yasmin',
-    roleTitle: 'Lead Biology Mentor (Sample Profile)',
-    institution: 'Sample Faculty · Medical Admission Track',
-    subjectEn: 'Biology',
-    subjectBn: 'জীববিজ্ঞান',
-    tracks: ['medical', 'hsc'],
-    experienceYears: 11,
-    studentsMentored: 2210,
-    initials: 'FY',
-    bio: 'Specializes in high-yield NCTB textbook line mapping, Zoology physiology diagrams, and negative-marking MCQ elimination.',
-    teachingFocus: ['Human Physiology & Circulation', 'Botany Comparative Tables', '100-MCQ Speed Accuracy'],
-    isDemoSample: true,
-  },
-  {
-    id: 'ins_sajid',
-    name: 'Sajid Hasan Khan',
-    roleTitle: 'Senior Chemistry Faculty (Sample Profile)',
-    institution: 'Sample Faculty · University & Science Track',
-    subjectEn: 'Chemistry',
-    subjectBn: 'রসায়ন',
-    tracks: ['university', 'medical', 'engineering'],
-    experienceYears: 9,
-    studentsMentored: 1490,
-    initials: 'SK',
-    bio: 'Builds intuition for organic reaction mechanism trees, quantitative stoichiometry, and calculator-free numerical estimation.',
-    teachingFocus: ['Organic Reaction Mechanisms', 'Quantitative Stoichiometry', 'Calculator-Free Tricks'],
-    isDemoSample: true,
-  },
-  {
-    id: 'ins_nafis',
-    name: 'Nafis Rahman',
-    roleTitle: 'Higher Mathematics Lead (Sample Profile)',
-    institution: 'Sample Faculty · Engineering & HSC Math',
-    subjectEn: 'Higher Math',
-    subjectBn: 'উচ্চতর গণিত',
-    tracks: ['engineering', 'university', 'hsc'],
-    experienceYears: 8,
-    studentsMentored: 1620,
-    initials: 'NR',
-    bio: 'Breaks down calculus integration, conics, and vector geometry into visual step-by-step frameworks.',
-    teachingFocus: ['Definite Integration & Curves', 'Conics & Straight Lines', 'Board CQ + Written Bridges'],
-    isDemoSample: true,
-  },
-];
+// ============================================================================
+// SINGLE SOURCE OF TRUTH FOR TEACHER DATA
+// Edit `PRIMARY_TEACHER` below to update details, or add more teacher
+// objects to `INSTRUCTORS` when additional teachers join.
+// ============================================================================
+export const PRIMARY_TEACHER: Instructor = {
+  id: 'ayub-ali-sujon',
+  name: 'Md Ayub Ali Sujon',
+  nameBn: 'মোঃ আইয়ুব আলী সুজন',
+  roleTitle: '[ROLE / DESIGNATION PLACEHOLDER]',
+  roleTitleBn: '[পদবি — এখানে লিখুন]',
+  institution: '[QUALIFICATION PLACEHOLDER]',
+  institutionBn: '[যোগ্যতা / প্রতিষ্ঠান — এখানে লিখুন]',
+  subjectEn: '[SUBJECT PLACEHOLDER]',
+  subjectBn: '[বিষয় — এখানে লিখুন]',
+  tracks: [],
+  tracksPlaceholderEn: '[TRACKS PLACEHOLDER]',
+  tracksPlaceholderBn: '[ব্যাচ / ট্র্যাক — এখানে লিখুন]',
+  experienceYears: '[NUMBER]',
+  experienceEn: '[NUMBER] years experience',
+  experienceBn: '[NUMBER] বছরের অভিজ্ঞতা',
+  studentsMentored: 0,
+  avatarUrl: '',
+  initials: 'AS',
+  bio: '[BIO PLACEHOLDER — Edit bio and teaching background in src/data/demoData.ts.]',
+  bioBn: '[পরিচিতি — সংক্ষিপ্ত পরিচিতি ও পাঠদানের বিবরণ src/data/demoData.ts ফাইলে যুক্ত করুন।]',
+  teachingFocus: [
+    '[FOCUS TOPIC 01]',
+    '[FOCUS TOPIC 02]',
+    '[FOCUS TOPIC 03]',
+  ],
+  teachingFocusBn: [
+    '[পাঠদানের বিষয় ০১]',
+    '[পাঠদানের বিষয় ০২]',
+    '[পাঠদানের বিষয় ০৩]',
+  ],
+  isDemoSample: false,
+};
+
+export const INSTRUCTORS: Instructor[] = [PRIMARY_TEACHER];
 
 export const EXAMS: ExamItem[] = [
   {
@@ -239,7 +216,7 @@ export const COMMUNITY_POSTS: CommunityPost[] = [
     subjectEn: 'Physics',
     subjectBn: 'পদার্থবিজ্ঞান',
     title: 'Why is static friction zero at the top of a vertical rolling loop when v = √(Rg)?',
-    body: 'In Lecture 102, Dr. Rafiq solved a loop-the-loop rolling sphere problem. Can someone clarify why friction disappears at the highest point for a sphere vs. block?',
+    body: 'In Lecture 102, we solved a loop-the-loop rolling sphere problem. Can someone clarify why friction disappears at the highest point for a sphere vs. block?',
     repliesCount: 7,
     helpfulCount: 24,
     createdAt: '2 hours ago',
@@ -247,7 +224,7 @@ export const COMMUNITY_POSTS: CommunityPost[] = [
   },
   {
     id: 'pst_2',
-    authorName: 'Dr. Rafiqul Islam',
+    authorName: 'Md Ayub Ali Sujon',
     authorRole: 'Teacher',
     batchLabel: 'Faculty Announcement',
     subjectEn: 'Physics',

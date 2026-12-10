@@ -334,7 +334,11 @@ export function PortalLayout({
           <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-[#F5F7FB] dark:bg-[#101827] p-3.5 text-center space-y-2.5">
             <div className="flex justify-center">
               <AvatarGroup
-                items={INSTRUCTORS.slice(0, 3).map((i) => ({ name: i.name, src: i.avatarUrl }))}
+                items={INSTRUCTORS.slice(0, 3).map((i) => ({
+                  name: i.name,
+                  src: i.avatarUrl,
+                  initials: i.initials,
+                }))}
               />
             </div>
             <p className="text-xs font-semibold text-slate-900 dark:text-white">

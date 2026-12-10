@@ -279,7 +279,7 @@ export function PortalModulePage({ kind }: { kind: ModuleKind }) {
           />
           <NotificationItem
             title="Updated Formula Sheet Uploaded"
-            detail="Dr. Rafiqul Islam added 18 annotated diagrams to Chapter 04."
+            detail="Md Ayub Ali Sujon added 18 annotated diagrams to Chapter 04."
             timeLabel="2h ago"
           />
         </div>

@@ -16,6 +16,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { LessonVideoPlayer } from '../../components/portal/LessonVideoPlayer';
 import { TRACK_LABELS } from '../../data/translations';
+import { PRIMARY_TEACHER } from '../../data/demoData';
 import { fetchCourseById, fetchLessonsForCourse } from '../../services/courseService';
 import { FirestoreCourse, FirestoreLesson } from '../../types/eduverse';
 import { EmptyState, PageMeta } from '../../components/ui';
@@ -199,11 +200,14 @@ export function CourseDetailPage() {
             <h1 className="mt-2 text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
               {titleText}
             </h1>
-            {course.instructorName && (
-              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                {isBn ? 'শিক্ষক প্যানেল:' : 'Faculty:'} {course.instructorName}
-              </p>
-            )}
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              {isBn ? 'শিক্ষক:' : 'Instructor:'}{' '}
+              {course.instructorName && course.instructorName !== 'EDUVERSE Sample Faculty'
+                ? course.instructorName
+                : isBn && PRIMARY_TEACHER.nameBn
+                ? PRIMARY_TEACHER.nameBn
+                : PRIMARY_TEACHER.name}
+            </p>
           </div>
 
           {/* Course Description (visible to everyone) */}

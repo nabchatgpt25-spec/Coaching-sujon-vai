@@ -45,7 +45,10 @@ export function CourseCard({
         <div className="flex-1 min-w-0 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {language === 'bn' ? trackInfo.shortBn : trackInfo.shortEn} · {instructor?.name}
+              {language === 'bn' ? trackInfo.shortBn : trackInfo.shortEn}
+              {instructor
+                ? ` · ${language === 'bn' && instructor.nameBn ? instructor.nameBn : instructor.name}`
+                : ''}
             </p>
             <span className="font-mono text-xs font-semibold tabular-nums text-[#6D28D9] dark:text-[#A78BFA]">
               {progressPercent}% complete
@@ -137,7 +140,15 @@ export function CourseCard({
             {course.title}
           </h3>
           <div className="mt-1.5 flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-            <span className="truncate">{instructor?.name ?? 'EDUVERSE Faculty'}</span>
+            <span className="truncate">
+              {instructor
+                ? language === 'bn' && instructor.nameBn
+                  ? instructor.nameBn
+                  : instructor.name
+                : language === 'bn'
+                ? 'মোঃ আইয়ুব আলী সুজন'
+                : 'Md Ayub Ali Sujon'}
+            </span>
             <span className="font-mono tabular-nums shrink-0">
               {course.durationMonths}mo · {course.totalLessons} lessons
             </span>
@@ -172,6 +183,15 @@ export function CourseCard({
 
 export function TeacherCard({ instructor }: { instructor: Instructor }) {
   const { language } = useApp();
+  const isBn = language === 'bn';
+  const displayName = isBn && instructor.nameBn ? instructor.nameBn : instructor.name;
+  const displayInstitution =
+    isBn && instructor.institutionBn ? instructor.institutionBn : instructor.institution;
+  const displayBio = isBn && instructor.bioBn ? instructor.bioBn : instructor.bio;
+  const displayExperience = isBn
+    ? instructor.experienceBn ?? `${instructor.experienceYears} বছরের অভিজ্ঞতা`
+    : instructor.experienceEn ?? `${instructor.experienceYears} yrs`;
+
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#172235] p-5 flex flex-col justify-between">
       <div>
@@ -179,7 +199,7 @@ export function TeacherCard({ instructor }: { instructor: Instructor }) {
           {instructor.avatarUrl ? (
             <img
               src={instructor.avatarUrl}
-              alt={instructor.name}
+              alt={displayName}
               referrerPolicy="no-referrer"
               className="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-white/10 shrink-0"
             />
@@ -189,18 +209,20 @@ export function TeacherCard({ instructor }: { instructor: Instructor }) {
             </div>
           )}
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">{instructor.name}</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">{displayName}</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-              {language === 'bn' ? instructor.subjectBn : instructor.subjectEn} · {instructor.experienceYears} yrs
+              {isBn ? instructor.subjectBn : instructor.subjectEn} · {displayExperience}
             </p>
           </div>
         </div>
-        <p className="mt-3 text-xs font-medium text-[#176B9A] dark:text-[#20B8C5]">{instructor.institution}</p>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{instructor.bio}</p>
+        <p className="mt-3 text-xs font-medium text-[#176B9A] dark:text-[#20B8C5]">{displayInstitution}</p>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{displayBio}</p>
       </div>
-      <p className="mt-4 pt-3 border-t border-slate-100 dark:border-white/10 text-xs text-slate-500 tabular-nums">
-        {instructor.studentsMentored.toLocaleString()} students mentored
-      </p>
+      {instructor.studentsMentored > 0 && (
+        <p className="mt-4 pt-3 border-t border-slate-100 dark:border-white/10 text-xs text-slate-500 tabular-nums">
+          {instructor.studentsMentored.toLocaleString()} students mentored
+        </p>
+      )}
     </div>
   );
 }

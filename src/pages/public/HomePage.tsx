@@ -14,7 +14,6 @@ import {
   Quote,
   Sparkles,
   Target,
-  User,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
@@ -569,7 +568,13 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div
+            className={
+              LANDING_TEACHERS.length === 1
+                ? 'max-w-sm mx-auto'
+                : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5'
+            }
+          >
             {LANDING_TEACHERS.map((teacher) => {
               const hasPhoto = Boolean(teacher.photoUrl) && !failedTeacherIds[teacher.id];
               return (
@@ -577,7 +582,7 @@ export function HomePage() {
                   key={teacher.id}
                   className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#131F35] overflow-hidden flex flex-col transition-colors hover:border-[#176B9A]/50 dark:hover:border-[#20B8C5]/50"
                 >
-                  {/* Photo or Placeholder */}
+                  {/* Photo or Initials Avatar */}
                   <div className="aspect-[4/3] w-full bg-slate-200/70 dark:bg-[#0E182B] border-b border-slate-200 dark:border-white/10 flex flex-col items-center justify-center p-4 text-center">
                     {hasPhoto ? (
                       <img
@@ -590,14 +595,9 @@ export function HomePage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <>
-                        <div className="w-12 h-12 rounded-full border border-slate-300 dark:border-[#20B8C5]/30 bg-white dark:bg-[#131F35] flex items-center justify-center text-[#176B9A] dark:text-[#20B8C5]">
-                          <User className="w-5 h-5" />
-                        </div>
-                        <span className="mt-2.5 font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                          {pickText(LANDING_TEACHERS_COPY.photoLabel, language)}
-                        </span>
-                      </>
+                      <div className="w-20 h-20 rounded-2xl bg-[#176B9A] text-white flex items-center justify-center font-bold text-2xl shadow-md">
+                        {teacher.initials}
+                      </div>
                     )}
                   </div>
 

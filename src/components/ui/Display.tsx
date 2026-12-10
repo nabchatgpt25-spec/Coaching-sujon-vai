@@ -130,19 +130,23 @@ export function CircularProgress({
 export function Avatar({
   name,
   src,
+  initials: explicitInitials,
   size = 'md',
 }: {
   name: string;
   src?: string;
+  initials?: string;
   size?: 'sm' | 'md' | 'lg';
 }) {
   const dim = size === 'sm' ? 'w-7 h-7 text-[11px]' : size === 'lg' ? 'w-12 h-12 text-sm' : 'w-9 h-9 text-xs';
-  const initials = name
-    .split(' ')
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase();
+  const initials =
+    explicitInitials ??
+    name
+      .split(' ')
+      .slice(0, 2)
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase();
 
   if (src) {
     return (
@@ -169,7 +173,7 @@ export function AvatarGroup({
   items,
   max = 3,
 }: {
-  items: { name: string; src?: string }[];
+  items: { name: string; src?: string; initials?: string }[];
   max?: number;
 }) {
   const visible = items.slice(0, max);
@@ -179,7 +183,7 @@ export function AvatarGroup({
     <div className="flex items-center -space-x-2">
       {visible.map((item) => (
         <div key={item.name} className="ring-2 ring-white dark:ring-[#172235] rounded-lg">
-          <Avatar name={item.name} src={item.src} size="sm" />
+          <Avatar name={item.name} src={item.src} initials={item.initials} size="sm" />
         </div>
       ))}
       {overflow > 0 && (

@@ -84,17 +84,26 @@ export interface UserProfile {
 export interface Instructor {
   id: string;
   name: string;
+  nameBn?: string;
   roleTitle: string;
+  roleTitleBn?: string;
   institution: string;
+  institutionBn?: string;
   subjectEn: string;
   subjectBn: string;
   tracks: AcademicTrack[];
-  experienceYears: number;
+  tracksPlaceholderEn?: string;
+  tracksPlaceholderBn?: string;
+  experienceYears: number | string;
+  experienceEn?: string;
+  experienceBn?: string;
   studentsMentored: number;
   avatarUrl?: string;
   initials: string;
   bio: string;
+  bioBn?: string;
   teachingFocus: string[];
+  teachingFocusBn?: string[];
   isDemoSample?: boolean;
 }
 
