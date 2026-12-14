@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, CheckCircle2, LayoutGrid, List, SlidersHorizontal, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { TRACK_LABELS } from '../../data/translations';
@@ -31,6 +31,7 @@ function getTrackLabel(category: string, language: 'bn' | 'en'): string {
 export function CoursesPage() {
   const { language, courses, coursesLoading, enrolledCourseIds, user } = useApp();
   const isBn = language === 'bn';
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTrack = (searchParams.get('track') as TrackFilter) || 'all';
 
@@ -311,7 +312,7 @@ export function CoursesPage() {
               }
               actionLabel={isBn ? 'যোগাযোগ করুন' : 'Contact Us'}
               onAction={() => {
-                window.location.href = '/contact';
+                navigate('/contact');
               }}
             />
           ) : filteredCourses.length === 0 ? (
