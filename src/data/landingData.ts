@@ -290,7 +290,7 @@ export const LANDING_PROGRAMS: LandingProgram[] = [
       { bn: 'অফলাইন শাখায় রুটিন অনুযায়ী ক্লাস ([BRANCH / SCHEDULE])', en: 'Scheduled offline campus batches ([BRANCH / SCHEDULE])' },
     ],
     fee: { bn: '৳ 8000/=', en: '৳ 8000/=' },
-    regularFee: { bn: '৳ [REGULAR FEE]', en: '৳ [REGULAR FEE]' },
+    regularFee: { bn: '৳ 10,000/=', en: '৳ 10,000/=' },
   },
   {
     id: 'prog-eng-admission',
@@ -314,7 +314,7 @@ export const LANDING_PROGRAMS: LandingProgram[] = [
       { bn: 'অফলাইন ব্যাচে সরাসরি পরীক্ষা ও সলভ ক্লাস ([SCHEDULE])', en: 'In-person offline batch exams & review ([SCHEDULE])' },
     ],
     fee: { bn: '৳ 11,500/=', en: '৳ 11,500/=' },
-    regularFee: { bn: '৳ [REGULAR FEE]', en: '৳ [REGULAR FEE]' },
+    regularFee: { bn: '৳ 12,000/=', en: '৳ 12,000/=' },
   },
   {
     id: 'prog-uni-admission',
@@ -337,7 +337,7 @@ export const LANDING_PROGRAMS: LandingProgram[] = [
       { bn: 'দৈনিক স্টাডি প্ল্যানার ও দুর্বল অধ্যায় ট্র্যাকিং', en: 'Daily study planner & weak-topic tracking' },
     ],
     fee: { bn: '৳ 7,500/=', en: '৳ 7,500/=' },
-    regularFee: { bn: '৳ [REGULAR FEE]', en: '৳ [REGULAR FEE]' },
+    regularFee: { bn: '৳ 8,000/=', en: '৳ 8,000/=' },
   },
   {
     id: 'prog-hsc-academic',
@@ -360,7 +360,7 @@ export const LANDING_PROGRAMS: LandingProgram[] = [
       { bn: 'বোর্ড পরীক্ষার পাশাপাশি শুরুর অ্যাডমিশন প্রস্তুতি', en: 'Early admission bridge built into board chapters' },
     ],
     fee: { bn: '৳ 25,600/=', en: '৳ 25,600/=' },
-    regularFee: { bn: '৳ [REGULAR FEE]', en: '৳ [REGULAR FEE]' },
+    regularFee: { bn: '৳ 28,000/=', en: '৳ 28,000/=' },
   },
   {
     id: 'prog-med-model-test',

@@ -166,18 +166,18 @@ export function HomePage() {
               </ul>
 
               {/* Primary (Orange) + Secondary (Teal) CTA Buttons */}
-              <div className="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
                 <a
                   href="#programs"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white px-5 sm:px-6 py-3 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                  className="group inline-flex items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-[#F97316] to-[#EA580C] hover:from-[#EA580C] hover:to-[#C2410C] text-white px-6 py-3.5 sm:px-8 sm:py-4 text-base sm:text-lg leading-none font-bold tracking-tight shadow-lg shadow-[#F97316]/30 hover:shadow-xl hover:shadow-[#F97316]/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 whitespace-nowrap shrink-0 min-h-[52px] sm:min-h-[56px]"
                 >
                   <span>{pickText(LANDING_HERO.primaryCta, language)}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-5 h-5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </a>
 
                 <Link
                   to="/dashboard/exams"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#176B9A]/40 dark:border-[#20B8C5]/45 bg-[#176B9A]/10 dark:bg-[#20B8C5]/10 hover:bg-[#176B9A]/15 dark:hover:bg-[#20B8C5]/20 text-[#176B9A] dark:text-[#20B8C5] px-5 sm:px-6 py-3 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                  className="inline-flex items-center justify-center gap-2.5 rounded-xl border-2 border-[#176B9A] dark:border-[#20B8C5] bg-[#176B9A]/10 dark:bg-[#20B8C5]/15 hover:bg-[#176B9A] hover:text-white dark:hover:bg-[#20B8C5] dark:hover:text-[#0B1324] text-[#176B9A] dark:text-[#20B8C5] px-6 py-3.5 sm:px-8 sm:py-4 text-base sm:text-lg leading-none font-bold tracking-tight shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 whitespace-nowrap shrink-0 min-h-[52px] sm:min-h-[56px]"
                 >
                   <span>{pickText(LANDING_HERO.secondaryCta, language)}</span>
                 </Link>
@@ -530,15 +530,15 @@ export function HomePage() {
             {LANDING_WHY_US_CARDS.map((card) => (
               <div
                 key={card.id}
-                className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#131F35] p-6 transition-colors hover:border-[#176B9A]/50 dark:hover:border-[#20B8C5]/50"
+                className="rounded-2xl border border-[#2F6E61] dark:border-white/15 bg-[#3E8E7E] p-6 transition-colors hover:border-white/40"
               >
-                <div className="w-10 h-10 rounded-xl bg-[#176B9A]/12 dark:bg-[#20B8C5]/15 text-[#176B9A] dark:text-[#20B8C5] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-white/15 text-white flex items-center justify-center">
                   {renderWhyIcon(card.iconName)}
                 </div>
-                <h3 className="mt-4 text-base sm:text-lg font-bold text-slate-900 dark:text-white font-display">
+                <h3 className="mt-4 text-base sm:text-lg font-bold text-white font-display">
                   {pickText(card.title, language)}
                 </h3>
-                <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="mt-2 text-xs sm:text-sm text-white/90 leading-relaxed">
                   {pickText(card.description, language)}
                 </p>
               </div>
