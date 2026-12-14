@@ -34,7 +34,7 @@ export const PRIMARY_TEACHER: Instructor = {
   experienceEn: '[NUMBER] years experience',
   experienceBn: '[NUMBER] বছরের অভিজ্ঞতা',
   studentsMentored: 0,
-  avatarUrl: '',
+  avatarUrl: '/assets/aistudio/FB_IMG_1796908961762_c27b3db0.jpg',
   initials: 'AS',
   bio: '[BIO PLACEHOLDER — Edit bio and teaching background in src/data/demoData.ts.]',
   bioBn: '[পরিচিতি — সংক্ষিপ্ত পরিচিতি ও পাঠদানের বিবরণ src/data/demoData.ts ফাইলে যুক্ত করুন।]',

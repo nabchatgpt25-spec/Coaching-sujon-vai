@@ -114,10 +114,6 @@ export const LANDING_HERO = {
       value: '[NUMBER]+',
       label: { bn: 'অভিজ্ঞ মেন্টর', en: 'Subject Mentors' },
     },
-    {
-      value: 'EN / বাংলা',
-      label: { bn: 'বাইলিঙ্গুয়াল পোর্টাল', en: 'Bilingual Portal' },
-    },
   ],
 };
 
@@ -293,7 +289,7 @@ export const LANDING_PROGRAMS: LandingProgram[] = [
       { bn: 'মিস্টেক নোটবুক ও বাংলা-ইংরেজি এআই ডাউট সমাধান', en: 'Mistake notebook & bilingual AI doubt support' },
       { bn: 'অফলাইন শাখায় রুটিন অনুযায়ী ক্লাস ([BRANCH / SCHEDULE])', en: 'Scheduled offline campus batches ([BRANCH / SCHEDULE])' },
     ],
-    fee: { bn: '৳ [FEE]', en: '৳ [FEE]' },
+    fee: { bn: '৳ 8000/=', en: '৳ 8000/=' },
     regularFee: { bn: '৳ [REGULAR FEE]', en: '৳ [REGULAR FEE]' },
   },
   {
@@ -317,7 +313,7 @@ export const LANDING_PROGRAMS: LandingProgram[] = [
       { bn: 'স্টেপ-বাই-স্টেপ এআই এমসিকিউ এক্সপ্লেইনার', en: 'Step-by-step AI MCQ & concept explainer' },
       { bn: 'অফলাইন ব্যাচে সরাসরি পরীক্ষা ও সলভ ক্লাস ([SCHEDULE])', en: 'In-person offline batch exams & review ([SCHEDULE])' },
     ],
-    fee: { bn: '৳ [FEE]', en: '৳ [FEE]' },
+    fee: { bn: '৳ 11,500/=', en: '৳ 11,500/=' },
     regularFee: { bn: '৳ [REGULAR FEE]', en: '৳ [REGULAR FEE]' },
   },
   {
@@ -340,7 +336,7 @@ export const LANDING_PROGRAMS: LandingProgram[] = [
       { bn: 'বিজ্ঞান বিষয়গুলোর পাশাপাশি বাংলা ও ইংরেজি মডিউল', en: 'Core science modules alongside Bangla & English prep' },
       { bn: 'দৈনিক স্টাডি প্ল্যানার ও দুর্বল অধ্যায় ট্র্যাকিং', en: 'Daily study planner & weak-topic tracking' },
     ],
-    fee: { bn: '৳ [FEE]', en: '৳ [FEE]' },
+    fee: { bn: '৳ 7,500/=', en: '৳ 7,500/=' },
     regularFee: { bn: '৳ [REGULAR FEE]', en: '৳ [REGULAR FEE]' },
   },
   {
@@ -363,7 +359,7 @@ export const LANDING_PROGRAMS: LandingProgram[] = [
       { bn: 'কোর্স থেকে অধ্যায় ও মডিউলভিত্তিক ধাপে ধাপে অনুশীলন', en: 'Structured Subject → Chapter → Module progression' },
       { bn: 'বোর্ড পরীক্ষার পাশাপাশি শুরুর অ্যাডমিশন প্রস্তুতি', en: 'Early admission bridge built into board chapters' },
     ],
-    fee: { bn: '৳ [FEE]', en: '৳ [FEE]' },
+    fee: { bn: '৳ 25,600/=', en: '৳ 25,600/=' },
     regularFee: { bn: '৳ [REGULAR FEE]', en: '৳ [REGULAR FEE]' },
   },
   {
@@ -408,7 +404,7 @@ export const LANDING_PROGRAMS: LandingProgram[] = [
       { bn: 'ডিজিটাল পোর্টালে ফর্মুলা শিট ও প্র্যাকটিস সেট অ্যাক্সেস', en: 'Digital portal access to formula sheets & practice sets' },
       { bn: 'মেন্টরদের সরাসরি দিকনির্দেশনা ([BRANCH ADDRESS])', en: 'In-person mentor guidance at ([BRANCH ADDRESS])' },
     ],
-    fee: { bn: '৳ [FEE]', en: '৳ [FEE]' },
+    fee: { bn: '৳ 5,000/=', en: '৳ 5,000/=' },
   },
 ];
 
@@ -713,21 +709,23 @@ export const LANDING_FOOTER = {
   contactTitle: { bn: 'যোগাযোগ ও ঠিকানা', en: 'Contact & Campus' },
   socialTitle: { bn: 'সোশ্যাল মিডিয়া', en: 'Social Links' },
   phoneLabel: { bn: 'ফোন', en: 'Phone' },
-  phoneValue: '[PHONE NUMBER]',
+  phoneValue: '01340624074',
   whatsappLabel: { bn: 'হোয়াটসঅ্যাপ', en: 'WhatsApp' },
-  whatsappValue: '[WHATSAPP NUMBER]',
+  whatsappValue: '01340624074',
   addressLabel: { bn: 'ঠিকানা', en: 'Address' },
   addressValue: {
-    bn: '[COACHING ADDRESS — আপনার কোচিং সেন্টারের ঠিকানা লিখুন]',
-    en: '[COACHING ADDRESS — Enter your coaching center address]',
+    bn: 'শহীদ জিয়াউর রহমান মেডিকেল কলেজ',
+    en: 'Shaheed Ziaur Rahman Medical College',
   },
   emailLabel: { bn: 'ইমেইল', en: 'Email' },
-  emailValue: '[EMAIL ADDRESS]',
+  emailValue: 'aspirescholars1763@gmail.com',
   socialLinks: [
-    { id: 'fb', label: 'Facebook', placeholder: '[FACEBOOK URL]', href: '/contact' },
-    { id: 'yt', label: 'YouTube', placeholder: '[YOUTUBE URL]', href: '/contact' },
-    { id: 'ig', label: 'Instagram', placeholder: '[INSTAGRAM URL]', href: '/contact' },
-    { id: 'tg', label: 'Telegram', placeholder: '[TELEGRAM URL]', href: '/contact' },
+    {
+      id: 'fb',
+      label: 'Facebook',
+      placeholder: 'Visit',
+      href: 'https://www.facebook.com/share/1AatfPsctN/',
+    },
   ],
   legal: {
     copyright: {

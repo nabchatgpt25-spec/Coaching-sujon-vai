@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Mail, MapPin, Phone } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PageMeta } from '../../components/ui';
 
@@ -175,42 +175,62 @@ export function ContactPage() {
           )}
         </div>
 
-        {/* Contact Placeholders */}
+        {/* Official Contact Details */}
         <aside className="lg:col-span-5 space-y-4">
           <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#172235] p-6 space-y-5">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Official Contact Channels (Placeholder)
+              Official Contact Channels
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Verified contact endpoints and campus desk details will be published here once live operations launch.
+              Reach out to us directly by phone, email, Facebook, or visit our address below.
             </p>
 
             <div className="space-y-4 text-sm">
               <div className="flex items-start gap-3">
                 <Mail className="w-4 h-4 text-[#176B9A] dark:text-[#20B8C5] shrink-0 mt-0.5" />
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium text-slate-900 dark:text-white">Support Email</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    [Official Support Email — Pending Configuration]
-                  </p>
+                  <a
+                    href="mailto:aspirescholars1763@gmail.com"
+                    className="text-xs text-[#176B9A] dark:text-[#20B8C5] hover:underline break-all"
+                  >
+                    aspirescholars1763@gmail.com
+                  </a>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <Phone className="w-4 h-4 text-[#176B9A] dark:text-[#20B8C5] shrink-0 mt-0.5" />
                 <div>
                   <p className="font-medium text-slate-900 dark:text-white">Student Helpline</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    [Helpline Phone Number — Pending Configuration]
-                  </p>
+                  <a
+                    href="tel:01340624074"
+                    className="text-xs font-mono text-[#176B9A] dark:text-[#20B8C5] hover:underline"
+                  >
+                    01340624074
+                  </a>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-[#176B9A] dark:text-[#20B8C5] shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium text-slate-900 dark:text-white">Academic Office</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    [Dhaka Office Address Placeholder — Bangladesh]
+                  <p className="font-medium text-slate-900 dark:text-white">Address</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Shaheed Ziaur Rahman Medical College
                   </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <ExternalLink className="w-4 h-4 text-[#176B9A] dark:text-[#20B8C5] shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-900 dark:text-white">Facebook</p>
+                  <a
+                    href="https://www.facebook.com/share/1AatfPsctN/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-[#176B9A] dark:text-[#20B8C5] hover:underline break-all"
+                  >
+                    https://www.facebook.com/share/1AatfPsctN/
+                  </a>
                 </div>
               </div>
             </div>
