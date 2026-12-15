@@ -3,15 +3,14 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
-import type { GenerateContentResponse } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const PRIMARY_MODEL = 'gemini-4-hydrogen';
-const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_MODEL = 'gemini-4-hydrogen';
 const RETRY_DELAYS_MS = [1000, 2000, 4000];
 const BUSY_FRIENDLY_MESSAGE =
   'The AI is busy right now, please try again in a moment.\nএআই এই মুহূর্তে ব্যস্ত রয়েছে, অনুগ্রহ করে একটু পর আবার চেষ্টা করুন।';
@@ -135,16 +134,46 @@ function formatUserPrompt(body: TutorRequestBody): string {
 }
 
 function extractStatusAndMessage(err: unknown): { status: number | undefined; message: string } {
-  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
-  const status =
+  const message =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'string'
+      ? err
+      : JSON.stringify(err ?? '');
+  let status =
     typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status?: unknown }).status === 'number'
       ? (err as { status: number }).status
+      : typeof err === 'object' && err !== null && 'code' in err && typeof (err as { code?: unknown }).code === 'number'
+      ? (err as { code: number }).code
       : undefined;
+
+  if (!status && message) {
+    const match = message.match(/"code"\s*:\s*(\d{3})/) ?? message.match(/\b(400|401|403|404|429|500|502|503|504)\b/);
+    if (match) {
+      status = Number(match[1]);
+    }
+  }
   return { status, message };
 }
 
+class ModelAttemptError extends Error {
+  model: string;
+  causeError: unknown;
+  status?: number;
+
+  constructor(model: string, causeError: unknown) {
+    const { status, message } = extractStatusAndMessage(causeError);
+    super(message || 'Gemini request failed');
+    this.name = 'ModelAttemptError';
+    this.model = model;
+    this.causeError = causeError;
+    this.status = status;
+  }
+}
+
 function isOverloadedOrTransientError(err: unknown): boolean {
-  const { status, message } = extractStatusAndMessage(err);
+  const target = err instanceof ModelAttemptError ? err.causeError : err;
+  const { status, message } = extractStatusAndMessage(target);
   const lower = message.toLowerCase();
   return (
     status === 503 ||
@@ -160,14 +189,18 @@ function isOverloadedOrTransientError(err: unknown): boolean {
   );
 }
 
-function mapGeminiError(err: unknown): { status: number; code?: string; message: string } {
-  const { status: statusFromErr, message: raw } = extractStatusAndMessage(err);
+function mapGeminiError(err: unknown): { status: number; code?: string; message: string; details: string } {
+  const modelName = err instanceof ModelAttemptError ? err.model : PRIMARY_MODEL;
+  const target = err instanceof ModelAttemptError ? err.causeError : err;
+  const { status: statusFromErr, message: raw } = extractStatusAndMessage(target);
+  const details = `Model: ${modelName} | Status: ${statusFromErr ?? 'unknown'} | Error: ${raw || 'No error message'}`;
 
   if (raw.includes('MISSING_API_KEY') || raw.includes('GEMINI_API_KEY is not configured')) {
     return {
       status: 500,
       code: 'MISSING_API_KEY',
       message: 'Gemini API key is not set. Please configure GEMINI_API_KEY in the Settings > Secrets panel.',
+      details,
     };
   }
   if (raw.includes('PERMISSION_DENIED') || raw.includes('API_KEY_INVALID') || statusFromErr === 403 || statusFromErr === 400) {
@@ -175,6 +208,7 @@ function mapGeminiError(err: unknown): { status: number; code?: string; message:
       status: statusFromErr === 403 ? 403 : 400,
       code: 'AUTH_ERROR',
       message: 'Gemini API authorization failed. Please verify your API key in the Settings > Secrets panel.',
+      details,
     };
   }
   if (raw.includes('RESOURCE_EXHAUSTED') || statusFromErr === 429) {
@@ -182,13 +216,15 @@ function mapGeminiError(err: unknown): { status: number; code?: string; message:
       status: 429,
       code: 'RATE_LIMIT',
       message: BUSY_FRIENDLY_MESSAGE,
+      details,
     };
   }
-  if (isOverloadedOrTransientError(err)) {
+  if (isOverloadedOrTransientError(target)) {
     return {
       status: 503,
       code: 'MODEL_OVERLOADED',
       message: BUSY_FRIENDLY_MESSAGE,
+      details,
     };
   }
   if (raw.trim().startsWith('{') || raw.trim().startsWith('[')) {
@@ -196,11 +232,13 @@ function mapGeminiError(err: unknown): { status: number; code?: string; message:
       status: statusFromErr && statusFromErr >= 400 && statusFromErr < 600 ? statusFromErr : 503,
       code: 'AI_SERVICE_ERROR',
       message: BUSY_FRIENDLY_MESSAGE,
+      details,
     };
   }
   return {
     status: statusFromErr && statusFromErr >= 400 && statusFromErr < 600 ? statusFromErr : 500,
     message: raw || BUSY_FRIENDLY_MESSAGE,
+    details,
   };
 }
 
@@ -236,9 +274,13 @@ async function withModelRetryAndFallback<T>(
       const result = await runForModel(PRIMARY_MODEL);
       return { result, modelUsed: PRIMARY_MODEL };
     } catch (err) {
-      lastError = err;
+      lastError = new ModelAttemptError(PRIMARY_MODEL, err);
+      const { status, message } = extractStatusAndMessage(err);
+      console.error(
+        `[AI Tutor Error] model=${PRIMARY_MODEL} attempt=${attempt + 1}/${RETRY_DELAYS_MS.length + 1} status=${status ?? 'unknown'} message=${message}`
+      );
       if (signal?.aborted || !isOverloadedOrTransientError(err)) {
-        throw err;
+        throw lastError;
       }
       if (attempt < RETRY_DELAYS_MS.length) {
         await sleep(RETRY_DELAYS_MS[attempt], signal);
@@ -254,7 +296,11 @@ async function withModelRetryAndFallback<T>(
     const result = await runForModel(FALLBACK_MODEL);
     return { result, modelUsed: FALLBACK_MODEL };
   } catch (fallbackErr) {
-    throw fallbackErr ?? lastError;
+    const { status, message } = extractStatusAndMessage(fallbackErr);
+    console.error(
+      `[AI Tutor Error] model=${FALLBACK_MODEL} (fallback) status=${status ?? 'unknown'} message=${message}`
+    );
+    throw new ModelAttemptError(FALLBACK_MODEL, fallbackErr ?? lastError);
   }
 }
 
@@ -299,35 +345,36 @@ async function startServer() {
         ? body.history
             .slice(-8)
             .filter((h) => h && (h.sender === 'student' || h.sender === 'ai') && typeof h.text === 'string' && h.text.trim())
-            .map((h) => ({
-              role: h.sender === 'student' ? ('user' as const) : ('model' as const),
-              parts: [{ text: h.text.slice(0, 2500) }],
-            }))
         : [];
 
-      const { result: primed } = await withModelRetryAndFallback(async (modelName) => {
-        const chat = ai.chats.create({
-          model: modelName,
-          history: recentHistory,
-          config: {
-            systemInstruction,
-            ...(modelName === PRIMARY_MODEL
-              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-              : {}),
-          },
-        });
+      const interactionInput =
+        recentHistory.length > 0
+          ? [
+              'Previous conversation:',
+              ...recentHistory.map(
+                (h) => `${h.sender === 'student' ? 'Student' : 'AI Tutor'}: ${h.text.slice(0, 2500)}`
+              ),
+              `Current student question:\n${userPrompt}`,
+            ].join('\n\n')
+          : userPrompt;
 
-        const streamResponse = await chat.sendMessageStream({ message: userPrompt });
+      const { result: primed } = await withModelRetryAndFallback(async (modelName) => {
+        const streamResponse = await ai.interactions.create({
+          model: modelName,
+          input: interactionInput,
+          system_instruction: systemInstruction,
+          stream: true,
+          store: false,
+        });
         const iterator = streamResponse[Symbol.asyncIterator]();
 
         let firstText = '';
         while (!abortController.signal.aborted) {
           const step = await iterator.next();
           if (step.done) break;
-          const c = step.value as GenerateContentResponse;
-          const delta = c.text ?? '';
-          if (delta) {
-            firstText = delta;
+          const event = step.value;
+          if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+            firstText = event.delta.text;
             break;
           }
         }
@@ -350,10 +397,9 @@ async function startServer() {
       while (!abortController.signal.aborted) {
         const step = await primed.iterator.next();
         if (step.done) break;
-        const c = step.value as GenerateContentResponse;
-        const delta = c.text ?? '';
-        if (delta) {
-          res.write(`data: ${JSON.stringify({ delta })}\n\n`);
+        const event = step.value;
+        if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+          res.write(`data: ${JSON.stringify({ delta: event.delta.text })}\n\n`);
         }
       }
 
@@ -369,10 +415,11 @@ async function startServer() {
         return;
       }
       const mapped = mapGeminiError(err);
+      console.error(`[AI Tutor Stream Failed] ${mapped.details}`);
       if (!res.headersSent) {
-        res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
+        res.status(mapped.status).json({ error: mapped.message, code: mapped.code, details: mapped.details });
       } else {
-        res.write(`data: ${JSON.stringify({ error: mapped.message, code: mapped.code })}\n\n`);
+        res.write(`data: ${JSON.stringify({ error: mapped.message, code: mapped.code, details: mapped.details })}\n\n`);
         res.end();
       }
     }
@@ -402,26 +449,23 @@ async function startServer() {
     try {
       const ai = getAiClient();
       const systemInstruction = buildSystemInstruction({ mode, language, subject, track });
-      const { result: response } = await withModelRetryAndFallback(
+      const { result: interaction } = await withModelRetryAndFallback(
         (modelName) =>
-          ai.models.generateContent({
+          ai.interactions.create({
             model: modelName,
-            contents: userPrompt,
-            config: {
-              systemInstruction,
-              ...(modelName === PRIMARY_MODEL
-                ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-                : {}),
-            },
+            input: userPrompt,
+            system_instruction: systemInstruction,
+            store: false,
           }),
         abortController.signal
       );
 
-      res.json({ text: response.text ?? '' });
+      res.json({ text: interaction.output_text ?? '' });
     } catch (err) {
       if (abortController.signal.aborted) return;
       const mapped = mapGeminiError(err);
-      res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
+      console.error(`[AI Tutor Request Failed] ${mapped.details}`);
+      res.status(mapped.status).json({ error: mapped.message, code: mapped.code, details: mapped.details });
     }
   });
 

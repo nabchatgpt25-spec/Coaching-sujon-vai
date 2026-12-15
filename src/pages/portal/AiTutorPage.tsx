@@ -40,6 +40,7 @@ interface ChatMessage {
   sender: 'student' | 'ai';
   text: string;
   isError?: boolean;
+  debugDetails?: string;
   retryPayload?: TutorRequestPayload;
 }
 
@@ -238,6 +239,7 @@ export function AiTutorPage() {
     abortRef.current = controller;
 
     let lastHttpStatus: number | undefined;
+    let lastDebugDetails: string | undefined;
 
     try {
       const response = await fetch('/api/ai/tutor/stream', {
@@ -259,16 +261,20 @@ export function AiTutorPage() {
 
       if (!response.ok) {
         let errorMsg = `Request failed (${response.status})`;
+        let rawBodyText = '';
         try {
-          const errJson = (await response.json()) as { error?: string };
+          rawBodyText = await response.text();
+          const errJson = JSON.parse(rawBodyText) as { error?: string; details?: string };
           if (errJson?.error) errorMsg = errJson.error;
+          lastDebugDetails = errJson?.details || `HTTP ${response.status}: ${rawBodyText || errorMsg}`;
         } catch {
-          // ignore JSON parse failure on non-JSON error
+          lastDebugDetails = `HTTP ${response.status}: ${rawBodyText || errorMsg}`;
         }
         throw new Error(formatFriendlyTutorError(errorMsg, response.status));
       }
 
       if (!response.body) {
+        lastDebugDetails = 'Streaming response body unavailable.';
         throw new Error(FRIENDLY_BUSY_ERROR_MSG);
       }
 
@@ -291,8 +297,14 @@ export function AiTutorPage() {
           const jsonStr = line.slice(5).trim();
           if (!jsonStr) continue;
 
-          const parsed = JSON.parse(jsonStr) as { delta?: string; done?: boolean; error?: string };
+          const parsed = JSON.parse(jsonStr) as {
+            delta?: string;
+            done?: boolean;
+            error?: string;
+            details?: string;
+          };
           if (parsed.error) {
+            if (parsed.details) lastDebugDetails = parsed.details;
             throw new Error(formatFriendlyTutorError(parsed.error));
           }
           if (parsed.delta) {
@@ -305,6 +317,7 @@ export function AiTutorPage() {
       }
 
       if (!accumulated.trim()) {
+        lastDebugDetails = lastDebugDetails || 'Empty response stream returned.';
         throw new Error(FRIENDLY_BUSY_ERROR_MSG);
       }
     } catch (err) {
@@ -324,10 +337,17 @@ export function AiTutorPage() {
       } else {
         const rawMsg = err instanceof Error ? err.message : FRIENDLY_BUSY_ERROR_MSG;
         const friendlyMsg = formatFriendlyTutorError(rawMsg, lastHttpStatus);
+        const debugDetails = lastDebugDetails || `Status: ${lastHttpStatus ?? 'network'} | Error: ${rawMsg}`;
         setMessages((prev) =>
           prev.map((m) =>
             m.id === aiMsgId
-              ? { ...m, text: friendlyMsg, isError: true, retryPayload: savedRetryPayload }
+              ? {
+                  ...m,
+                  text: friendlyMsg,
+                  isError: true,
+                  debugDetails,
+                  retryPayload: savedRetryPayload,
+                }
               : m
           )
         );
