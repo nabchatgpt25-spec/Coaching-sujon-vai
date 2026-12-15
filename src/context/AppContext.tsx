@@ -90,6 +90,7 @@ interface AppContextValue {
   toggleTheme: () => void;
   language: LanguageCode;
   toggleLanguage: () => void;
+  changeLanguage: (next: LanguageCode) => void;
   copy: (typeof UI_COPY)['en'];
   authReady: boolean;
   firebaseUser: FirebaseUser | null;
@@ -470,6 +471,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
+  const changeLanguage = (next: LanguageCode) => {
+    if (next === language) return;
+    setLanguage(next);
+    pushToast(next === 'bn' ? 'ভাষা বাংলায় পরিবর্তন করা হয়েছে' : 'Language switched to English', 'info');
+  };
+
   const toggleLanguage = () => {
     setLanguage((prev) => {
       const next = prev === 'en' ? 'bn' : 'en';
@@ -735,6 +742,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleTheme,
         language,
         toggleLanguage,
+        changeLanguage,
         copy: UI_COPY[language],
         authReady,
         firebaseUser,

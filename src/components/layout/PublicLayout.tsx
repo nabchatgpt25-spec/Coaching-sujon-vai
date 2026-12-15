@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ExternalLink,
-  Languages,
   LogOut,
   Mail,
   MapPin,
@@ -88,8 +87,57 @@ const LEGAL_COPY: Record<
   },
 };
 
+function LanguageSegmentedToggle({
+  language,
+  onSelect,
+}: {
+  language: 'bn' | 'en';
+  onSelect: (next: 'bn' | 'en') => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={language === 'bn' ? 'ভাষা নির্বাচন করুন' : 'Select language'}
+      className="relative inline-grid grid-cols-2 items-center rounded-full border border-slate-200 bg-slate-200/85 dark:border-white/12 dark:bg-[#131F35] p-0.5 shrink-0"
+    >
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-[#F5B52E] shadow-xs transition-transform duration-200 ease-out ${
+          language === 'en' ? 'translate-x-full' : 'translate-x-0'
+        }`}
+      />
+      <button
+        type="button"
+        onClick={() => onSelect('bn')}
+        aria-pressed={language === 'bn'}
+        aria-label="Bangla"
+        className={`relative z-10 inline-flex items-center justify-center rounded-full px-2.5 sm:px-3 py-1 min-h-[30px] text-[11px] sm:text-xs leading-none cursor-pointer transition-colors duration-200 whitespace-nowrap select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B52E]/70 ${
+          language === 'bn'
+            ? 'font-bold text-white'
+            : 'font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+        }`}
+      >
+        BN
+      </button>
+      <button
+        type="button"
+        onClick={() => onSelect('en')}
+        aria-pressed={language === 'en'}
+        aria-label="English"
+        className={`relative z-10 inline-flex items-center justify-center rounded-full px-2.5 sm:px-3 py-1 min-h-[30px] text-[11px] sm:text-xs leading-none cursor-pointer transition-colors duration-200 whitespace-nowrap select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5B52E]/70 ${
+          language === 'en'
+            ? 'font-bold text-white'
+            : 'font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+        }`}
+      >
+        EN
+      </button>
+    </div>
+  );
+}
+
 export function PublicLayout({ children }: { children: React.ReactNode }) {
-  const { theme, toggleTheme, language, toggleLanguage, user, authReady, logout } = useApp();
+  const { theme, toggleTheme, language, changeLanguage, user, authReady, logout } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activePolicy, setActivePolicy] = useState<LegalPolicyKey>(null);
 
@@ -147,15 +195,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
           {/* Zone 3: Language Toggle, Auth Actions (Login/Sign up or Name/Logout) & Mobile Hamburger */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 min-w-0">
-            <button
-              type="button"
-              onClick={toggleLanguage}
-              aria-label={language === 'bn' ? 'Switch to English' : 'বাংলায় পরিবর্তন করুন'}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#131F35] px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#20B8C5]/60 transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[36px]"
-            >
-              <Languages className="hidden sm:inline w-3.5 h-3.5 text-[#176B9A] dark:text-[#20B8C5] shrink-0" />
-              <span>{language === 'bn' ? LANDING_NAV_COPY.langSwitchToEn : LANDING_NAV_COPY.langSwitchToBn}</span>
-            </button>
+            <LanguageSegmentedToggle language={language} onSelect={changeLanguage} />
 
             {authReady && user ? (
               <>
@@ -335,14 +375,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                 {pickText(LANDING_FOOTER.description, language)}
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={toggleLanguage}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/10 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Languages className="w-3.5 h-3.5 text-[#20B8C5]" />
-                  <span>{language === 'bn' ? 'English' : 'বাংলা'}</span>
-                </button>
+                <LanguageSegmentedToggle language={language} onSelect={changeLanguage} />
                 <button
                   type="button"
                   onClick={toggleTheme}
