@@ -74,7 +74,7 @@ export function PortalLayout({
   const { theme, toggleTheme, language, toggleLanguage, copy, role, user, courses, logout, pushToast } = useApp();
   const navigate = useNavigate();
 
-  const displayName = user?.name || 'EDUVERSE User';
+  const displayName = user?.name || 'Aspire Scholar User';
   const displayEmail = user?.email || '';
   const roleLabel =
     role === 'admin'
@@ -251,8 +251,8 @@ export function PortalLayout({
             onClick={() => setMobileOpen(false)}
             className="flex flex-col leading-none focus-visible:outline-none"
           >
-            <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white font-display">
-              EDUVERSE
+            <span className="text-base font-bold tracking-tight text-[#F5B52E] font-display">
+              Aspire Scholar
             </span>
             <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
               Your Future. Your Campus.
@@ -430,7 +430,10 @@ export function PortalLayout({
             <div className="min-w-0">
               <Breadcrumb
                 items={[
-                  { label: 'EDUVERSE', to: role === 'teacher' || role === 'admin' ? '/teacher' : '/dashboard' },
+                  {
+                    label: <span className="text-[#F5B52E] font-semibold">Aspire Scholar</span>,
+                    to: role === 'teacher' || role === 'admin' ? '/teacher' : '/dashboard',
+                  },
                   { label: breadcrumb },
                 ]}
               />
@@ -600,7 +603,11 @@ export function PortalLayout({
       <Modal
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
-        title="Search EDUVERSE"
+        title={
+          <>
+            Search <span className="text-[#F5B52E]">Aspire Scholar</span>
+          </>
+        }
         description="Find courses, syllabus destinations, or workspace tools."
       >
         <div className="space-y-4">

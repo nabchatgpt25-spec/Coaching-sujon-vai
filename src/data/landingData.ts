@@ -11,12 +11,12 @@ export function pickText(text: BilingualText, lang: LanguageCode): string {
 }
 
 // ============================================================================
-// EDUVERSE LANDING PAGE DATA & PLACEHOLDERS
+// Aspire Scholar LANDING PAGE DATA & PLACEHOLDERS
 // Edit every stat, fee, teacher, story, FAQ, and contact detail in this file.
 // ============================================================================
 
 export const LANDING_NAV_COPY = {
-  brand: 'EDUVERSE',
+  brand: 'Aspire Scholar',
   home: { bn: 'হোম', en: 'Home' },
   courses: { bn: 'কোর্সসমূহ', en: 'Courses' },
   results: { bn: 'ফলাফল', en: 'Results' },
@@ -44,8 +44,8 @@ export const LANDING_NAV_COPY = {
 // ----------------------------------------------------------------------------
 export const LANDING_HERO = {
   pageTitle: {
-    bn: 'EDUVERSE — এইচএসসি ও এডমিশন কোচিং | আপনার ভবিষ্যৎ, আপনার ক্যাম্পাস',
-    en: 'EDUVERSE — HSC & Admission Coaching | Your Future. Your Campus.',
+    bn: 'Aspire Scholar — এইচএসসি ও এডমিশন কোচিং | আপনার ভবিষ্যৎ, আপনার ক্যাম্পাস',
+    en: 'Aspire Scholar — HSC & Admission Coaching | Your Future. Your Campus.',
   },
   pageDescription: {
     bn: 'বাংলাদেশের মেডিকেল, ইঞ্জিনিয়ারিং, বিশ্ববিদ্যালয় এবং এইচএসসি শিক্ষার্থীদের জন্য সুসংগঠিত কোর্স, টাইমড মডেল টেস্ট এবং এআই-সহায়তায় ডিজিটাল প্রস্তুতি।',
@@ -92,8 +92,8 @@ export const LANDING_HERO = {
       en: '[TEACHER / CLASSROOM PHOTO]',
     },
     title: {
-      bn: 'EDUVERSE শিক্ষক ও মেন্টর পরিচিতি',
-      en: 'EDUVERSE Teacher & Mentor Portrait',
+      bn: 'Aspire Scholar শিক্ষক ও মেন্টর পরিচিতি',
+      en: 'Aspire Scholar Teacher & Mentor Portrait',
     },
     hint: {
       bn: 'landingData.ts ফাইলের photoUrl ফিল্ডে ছবির লিংক দিন',
@@ -413,8 +413,8 @@ export const LANDING_PROGRAMS: LandingProgram[] = [
 // ----------------------------------------------------------------------------
 export const LANDING_WHY_US_COPY = {
   heading: {
-    bn: 'কেন EDUVERSE বেছে নেবে?',
-    en: 'Why Students Choose EDUVERSE',
+    bn: 'কেন Aspire Scholar বেছে নেবে?',
+    en: 'Why Students Choose Aspire Scholar',
   },
   subtitle: {
     bn: 'লেকচার দেখা থেকে শুরু করে টাইমড পরীক্ষা ও ভুল সংশোধন—সবকিছু এক প্ল্যাটফর্মে।',
@@ -639,8 +639,8 @@ export const LANDING_FAQS: LandingFaqItem[] = [
   {
     id: 'faq-1',
     question: {
-      bn: 'EDUVERSE-এ কোর্সগুলো কীভাবে সাজানো হয়েছে?',
-      en: 'How are the courses structured on EDUVERSE?',
+      bn: 'Aspire Scholar-এ কোর্সগুলো কীভাবে সাজানো হয়েছে?',
+      en: 'How are the courses structured on Aspire Scholar?',
     },
     answer: {
       bn: 'প্রতিটি প্রোগ্রাম বিষয় → অধ্যায় → মডিউল → লেসন ক্রমে সাজানো। প্রতিটি লেসনের সাথে ভিডিও ক্লাস, পিডিএফ নোট এবং অধ্যায়ভিত্তিক কুইজ অনুশীলনের সুবিধা রয়েছে।',
@@ -665,8 +665,8 @@ export const LANDING_FAQS: LandingFaqItem[] = [
       en: 'Can I attend classes and take model tests from a mobile phone?',
     },
     answer: {
-      bn: 'অবশ্যই। EDUVERSE সম্পূর্ণ মোবাইল-বান্ধব ওয়েব প্ল্যাটফর্ম—যেকোনো স্মার্টফোনের ব্রাউজার থেকেই ক্লাস দেখা, নোট পড়া, মডেল টেস্ট দেওয়া এবং এআই টিউটর ব্যবহার করা যায়।',
-      en: 'Yes. EDUVERSE is built mobile-first so you can watch lessons, read notes, take timed model tests, and use the AI Tutor directly from any phone browser.',
+      bn: 'অবশ্যই। Aspire Scholar সম্পূর্ণ মোবাইল-বান্ধব ওয়েব প্ল্যাটফর্ম—যেকোনো স্মার্টফোনের ব্রাউজার থেকেই ক্লাস দেখা, নোট পড়া, মডেল টেস্ট দেওয়া এবং এআই টিউটর ব্যবহার করা যায়।',
+      en: 'Yes. Aspire Scholar is built mobile-first so you can watch lessons, read notes, take timed model tests, and use the AI Tutor directly from any phone browser.',
     },
   },
   {
@@ -729,8 +729,8 @@ export const LANDING_FOOTER = {
   ],
   legal: {
     copyright: {
-      bn: '© ২০২৬ EDUVERSE। সর্বস্বত্ব সংরক্ষিত।',
-      en: '© 2026 EDUVERSE. All rights reserved.',
+      bn: '© ২০২৬ Aspire Scholar। সর্বস্বত্ব সংরক্ষিত।',
+      en: '© 2026 Aspire Scholar. All rights reserved.',
     },
     privacy: { bn: 'গোপনীয়তা নীতি', en: 'Privacy Policy' },
     terms: { bn: 'শর্তাবলি', en: 'Terms & Conditions' },

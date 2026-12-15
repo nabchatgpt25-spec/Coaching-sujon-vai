@@ -40,8 +40,8 @@ export function ContactPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <PageMeta
-        title="Contact & Student Inquiries — EDUVERSE"
-        description="Submit course, admission track, or platform questions through the EDUVERSE inquiry form."
+        title="Contact & Student Inquiries — Aspire Scholar"
+        description="Submit course, admission track, or platform questions through the Aspire Scholar inquiry form."
       />
 
       <div className="max-w-2xl mb-10">
@@ -49,7 +49,7 @@ export function ContactPage() {
           Student Support & Academic Inquiries
         </p>
         <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-          Contact EDUVERSE
+          Contact <span className="text-[#F5B52E]">Aspire Scholar</span>
         </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
           Have questions about Medical, Engineering, University, or HSC preparation programs? Send an inquiry below.

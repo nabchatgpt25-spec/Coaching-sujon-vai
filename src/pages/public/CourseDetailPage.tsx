@@ -148,7 +148,7 @@ export function CourseDetailPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16">
         <PageMeta
-          title={isBn ? 'কোর্স পাওয়া যায়নি — EDUVERSE' : 'Course Not Found — EDUVERSE'}
+          title={isBn ? 'কোর্স পাওয়া যায়নি — Aspire Scholar' : 'Course Not Found — Aspire Scholar'}
           description={isBn ? 'অনুরোধকৃত কোর্সটি পাওয়া যায়নি।' : 'The requested course could not be found.'}
         />
         <EmptyState
@@ -172,7 +172,7 @@ export function CourseDetailPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-      <PageMeta title={`${titleText} — EDUVERSE`} description={descText} />
+      <PageMeta title={`${titleText} — Aspire Scholar`} description={descText} />
 
       <Link
         to="/courses"
@@ -202,7 +202,7 @@ export function CourseDetailPage() {
             </h1>
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
               {isBn ? 'শিক্ষক:' : 'Instructor:'}{' '}
-              {course.instructorName && course.instructorName !== 'EDUVERSE Sample Faculty'
+              {course.instructorName && !course.instructorName.endsWith('Sample Faculty')
                 ? course.instructorName
                 : isBn && PRIMARY_TEACHER.nameBn
                 ? PRIMARY_TEACHER.nameBn

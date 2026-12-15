@@ -87,7 +87,7 @@ export const UI_COPY: Record<
     heroSecondaryCta: 'Take a Free Model Test',
     featuredCoursesHeading: 'Featured Courses',
     tracksHeading: 'Academic Tracks',
-    whyHeading: 'Why EDUVERSE',
+    whyHeading: 'Why Aspire Scholar',
     teachersHeading: 'Faculty Showcase',
     resultsHeading: 'Results & Achievements Showcase',
     dashboardOverview: 'Overview',
@@ -99,7 +99,7 @@ export const UI_COPY: Record<
     community: 'Community',
     teacherHub: 'Teacher Workspace',
     adminCenter: 'Admin Center',
-    demoBanner: 'EDUVERSE Student & Faculty Portal',
+    demoBanner: 'Aspire Scholar Student & Faculty Portal',
   },
   bn: {
     navHome: 'হোম',
@@ -123,7 +123,7 @@ export const UI_COPY: Record<
     heroSecondaryCta: 'ফ্রি মডেল টেস্ট দিন',
     featuredCoursesHeading: 'জনপ্রিয় কোর্সসমূহ',
     tracksHeading: 'একাডেমিক ট্র্যাকসমূহ',
-    whyHeading: 'কেন EDUVERSE',
+    whyHeading: 'কেন Aspire Scholar',
     teachersHeading: 'অভিজ্ঞ শিক্ষকমণ্ডলী',
     resultsHeading: 'সাফল্যের প্রদর্শনী',
     dashboardOverview: 'ড্যাশবোর্ড',
@@ -135,7 +135,7 @@ export const UI_COPY: Record<
     community: 'শিক্ষার্থী কমিউনিটি',
     teacherHub: 'টিচার ওয়ার্কস্পেস',
     adminCenter: 'অ্যাডমিন কন্ট্রোল',
-    demoBanner: 'EDUVERSE শিক্ষার্থী ও শিক্ষক পোর্টাল',
+    demoBanner: 'Aspire Scholar শিক্ষার্থী ও শিক্ষক পোর্টাল',
   },
 };
 

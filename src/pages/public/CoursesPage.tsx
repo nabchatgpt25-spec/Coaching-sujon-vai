@@ -156,20 +156,21 @@ export function CoursesPage() {
       <PageMeta
         title={
           isBn
-            ? 'সকল কোর্স — EDUVERSE | মেডিকেল, ইঞ্জিনিয়ারিং, বিশ্ববিদ্যালয় ও এইচএসসি'
-            : 'Courses — EDUVERSE | Medical, Engineering, University & HSC'
+            ? 'সকল কোর্স — Aspire Scholar | মেডিকেল, ইঞ্জিনিয়ারিং, বিশ্ববিদ্যালয় ও এইচএসসি'
+            : 'Courses — Aspire Scholar | Medical, Engineering, University & HSC'
         }
         description={
           isBn
-            ? 'EDUVERSE-এর সকল প্রকাশিত কোর্স, ফি ও বিস্তারিত সিলেবাস দেখুন।'
-            : 'Browse published EDUVERSE courses across Medical, Engineering, University, and HSC tracks.'
+            ? 'Aspire Scholar-এর সকল প্রকাশিত কোর্স, ফি ও বিস্তারিত সিলেবাস দেখুন।'
+            : 'Browse published Aspire Scholar courses across Medical, Engineering, University, and HSC tracks.'
         }
       />
 
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold text-[#176B9A] dark:text-[#20B8C5]">
-            {isBn ? 'EDUVERSE কোর্স ক্যাটালগ' : 'EDUVERSE Course Catalog'}
+            <span className="text-[#F5B52E]">Aspire Scholar</span>{' '}
+            {isBn ? 'কোর্স ক্যাটালগ' : 'Course Catalog'}
           </p>
           <h1 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
             {isBn ? 'সকল একাডেমিক কোর্স ও ব্যাচ' : 'Academic Courses & Batches'}

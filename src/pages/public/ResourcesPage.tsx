@@ -80,7 +80,7 @@ export function ResourcesPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <PageMeta
-        title="Free Learning Resources — EDUVERSE | Biology, Physics, Chemistry & Admission Guides"
+        title="Free Learning Resources — Aspire Scholar | Biology, Physics, Chemistry & Admission Guides"
         description="Explore free sample study PDFs, preview video classes, interactive MCQ practice sets, and admission guides for Bangladesh HSC and admission students."
       />
 

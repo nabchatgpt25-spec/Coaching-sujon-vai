@@ -11,7 +11,7 @@ export function Modal({
 }: {
   open: boolean;
   onClose: () => void;
-  title: string;
+  title: React.ReactNode;
   description?: string;
   children: React.ReactNode;
   maxWidth?: string;
@@ -33,7 +33,7 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-label={typeof title === 'string' ? title : 'Dialog'}
         className={`relative z-10 w-full ${maxWidth} rounded-2xl border border-slate-200 dark:border-white/12 bg-white dark:bg-[#172235] shadow-xl overflow-hidden`}
       >
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200 dark:border-white/10">

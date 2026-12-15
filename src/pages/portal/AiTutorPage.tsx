@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { DEMO_EXAM_QUESTIONS } from '../../data/demoData';
-import { SegmentedTabs } from '../../components/ui/Primitives';
+import { SegmentedTabs, renderBrandText } from '../../components/ui/Primitives';
 
 type AiMode = 'tutor' | 'mcq' | 'quiz' | 'oral';
 type ResponseLang = 'auto' | 'en' | 'bn';
@@ -66,8 +66,8 @@ export function AiTutorPage() {
     sender: 'ai',
     text:
       lang === 'bn'
-        ? 'আসসালামু আলাইকুম! আমি EDUVERSE AI Tutor। পদার্থবিজ্ঞান, রসায়ন, জীববিজ্ঞান বা উচ্চতর গণিতের যেকোনো কনসেপ্ট প্রশ্ন করুন কিংবা MCQ Explainer মোডে যেকোনো প্রশ্নের অপশন-ভিত্তিক ব্যাখ্যা নিন।'
-        : 'Welcome to the EDUVERSE AI Tutor. Ask any Physics, Chemistry, Biology, or Higher Math question in English or বাংলা, or switch to MCQ Explainer for step-by-step option breakdowns.',
+        ? 'আসসালামু আলাইকুম! আমি Aspire Scholar AI Tutor। পদার্থবিজ্ঞান, রসায়ন, জীববিজ্ঞান বা উচ্চতর গণিতের যেকোনো কনসেপ্ট প্রশ্ন করুন কিংবা MCQ Explainer মোডে যেকোনো প্রশ্নের অপশন-ভিত্তিক ব্যাখ্যা নিন।'
+        : 'Welcome to the Aspire Scholar AI Tutor. Ask any Physics, Chemistry, Biology, or Higher Math question in English or বাংলা, or switch to MCQ Explainer for step-by-step option breakdowns.',
   });
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => [buildWelcomeMessage(language)]);
@@ -498,7 +498,7 @@ export function AiTutorPage() {
                       <span>AI Service Error</span>
                     </div>
                   )}
-                  {m.text || (isStreaming ? 'Thinking...' : '')}
+                  {m.text ? renderBrandText(m.text) : isStreaming ? 'Thinking...' : ''}
                 </div>
 
                 {m.sender === 'ai' && m.text && !m.isError && m.id !== 'msg_welcome' && (

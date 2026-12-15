@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { FAQ_ITEMS } from '../../data/demoData';
-import { EmptyState, PageMeta, SearchInput } from '../../components/ui';
+import { EmptyState, PageMeta, SearchInput, renderBrandText } from '../../components/ui';
 
 export function FaqPage() {
   const [query, setQuery] = useState('');
@@ -19,8 +19,8 @@ export function FaqPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <PageMeta
-        title="Frequently Asked Questions — EDUVERSE"
-        description="Answers to common questions about EDUVERSE courses, recorded classes, model tests, mobile access, AI assistance, and free resources."
+        title="Frequently Asked Questions — Aspire Scholar"
+        description="Answers to common questions about Aspire Scholar courses, recorded classes, model tests, mobile access, AI assistance, and free resources."
         jsonLd={{
           '@context': 'https://schema.org',
           '@type': 'FAQPage',
@@ -43,7 +43,7 @@ export function FaqPage() {
           Frequently Asked Questions
         </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Everything you need to know about how EDUVERSE courses, model tests, and demo enrollment work.
+          Everything you need to know about how <span className="text-[#F5B52E]">Aspire Scholar</span> courses, model tests, and demo enrollment work.
         </p>
 
         <div className="mt-5 max-w-md">
@@ -83,7 +83,7 @@ export function FaqPage() {
                 </button>
                 {isOpen && (
                   <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {faq.a}
+                    {renderBrandText(faq.a)}
                   </p>
                 )}
               </div>

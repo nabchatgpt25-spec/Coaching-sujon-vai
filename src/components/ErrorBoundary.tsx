@@ -22,7 +22,7 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error): void {
-    console.error('EDUVERSE ErrorBoundary caught error:', error);
+    console.error('Aspire Scholar ErrorBoundary caught error:', error);
   }
 
   render() {

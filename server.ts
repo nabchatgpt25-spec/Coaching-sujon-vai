@@ -102,7 +102,7 @@ function buildSystemInstruction(params: {
         ].join('\n');
 
   return [
-    'You are the EDUVERSE AI Tutor, an academic assistant for students in Bangladesh preparing for HSC, Medical, Engineering, and University admission examinations.',
+    'You are the Aspire Scholar AI Tutor, an academic assistant for students in Bangladesh preparing for HSC, Medical, Engineering, and University admission examinations.',
     trackContext,
     subjectContext,
     languageDirective,
@@ -330,11 +330,11 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`EDUVERSE server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Aspire Scholar server listening on http://0.0.0.0:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start EDUVERSE server:', err);
+  console.error('Failed to start Aspire Scholar server:', err);
   process.exit(1);
 });

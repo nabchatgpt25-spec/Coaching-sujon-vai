@@ -45,11 +45,11 @@ export function TeachersPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
       <PageMeta
-        title={isBn ? 'আমাদের শিক্ষক — EDUVERSE' : 'Our Teacher — EDUVERSE'}
+        title={isBn ? 'আমাদের শিক্ষক — Aspire Scholar' : 'Our Teacher — Aspire Scholar'}
         description={
           isBn
-            ? 'EDUVERSE-এর শিক্ষক পরিচিতি। শীঘ্রই আরও অভিজ্ঞ শিক্ষকমণ্ডলী আমাদের সাথে যুক্ত হবেন।'
-            : 'Meet our EDUVERSE teacher. More subject teachers will join our faculty soon.'
+            ? 'Aspire Scholar-এর শিক্ষক পরিচিতি। শীঘ্রই আরও অভিজ্ঞ শিক্ষকমণ্ডলী আমাদের সাথে যুক্ত হবেন।'
+            : 'Meet our Aspire Scholar teacher. More subject teachers will join our faculty soon.'
         }
       />
 

@@ -21,6 +21,7 @@ import {
   pickText,
 } from '../../data/landingData';
 import { Modal } from '../ui/Overlays';
+import { renderBrandText } from '../ui/Primitives';
 
 type LegalPolicyKey = 'privacy' | 'terms' | 'refund' | null;
 
@@ -59,8 +60,8 @@ const LEGAL_COPY: Record<
       {
         heading: { bn: '১. শিক্ষাগত ব্যবহার', en: '1. Educational Use' },
         body: {
-          bn: 'EDUVERSE-এর সকল লেসন, পিডিএফ নোট এবং মডেল টেস্ট ব্যক্তিগত পরীক্ষার প্রস্তুতির জন্য নির্ধারিত।',
-          en: 'All EDUVERSE lessons, PDF notes, and model tests are intended for personal academic preparation.',
+          bn: 'Aspire Scholar-এর সকল লেসন, পিডিএফ নোট এবং মডেল টেস্ট ব্যক্তিগত পরীক্ষার প্রস্তুতির জন্য নির্ধারিত।',
+          en: 'All Aspire Scholar lessons, PDF notes, and model tests are intended for personal academic preparation.',
         },
       },
       {
@@ -123,9 +124,9 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           {/* Zone 1: Brand Wordmark */}
           <Link
             to="/"
-            className="text-base sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 font-display focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B8C5] rounded"
+            className="text-base sm:text-xl font-bold tracking-tight text-[#F5B52E] whitespace-nowrap shrink-0 font-display focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#20B8C5] rounded"
           >
-            <span className="text-[#176B9A] dark:text-[#20B8C5]">EDU</span>VERSE
+            Aspire Scholar
           </Link>
 
           {/* Zone 2: Primary Desktop Navigation */}
@@ -324,8 +325,8 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
             {/* Brand + Toggles */}
             <div className="space-y-3">
-              <p className="text-xl font-bold tracking-tight text-slate-900 dark:text-white font-display">
-                <span className="text-[#176B9A] dark:text-[#20B8C5]">EDU</span>VERSE
+              <p className="text-xl font-bold tracking-tight text-[#F5B52E] font-display">
+                Aspire Scholar
               </p>
               <p className="text-sm font-medium text-[#176B9A] dark:text-[#20B8C5]">
                 {pickText(LANDING_FOOTER.tagline, language)}
@@ -503,7 +504,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="mt-10 pt-6 border-t border-slate-200 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <p>{pickText(LANDING_FOOTER.legal.copyright, language)}</p>
+            <p>{renderBrandText(pickText(LANDING_FOOTER.legal.copyright, language))}</p>
             <div className="flex flex-wrap items-center gap-5">
               <button
                 type="button"
@@ -550,7 +551,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                   {pickText(sec.heading, language)}
                 </h4>
                 <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {pickText(sec.body, language)}
+                  {renderBrandText(pickText(sec.body, language))}
                 </p>
               </div>
             ))}

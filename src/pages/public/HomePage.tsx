@@ -34,12 +34,12 @@ import {
   PROGRAM_FILTER_CHIPS,
   ProgramFilterKey,
 } from '../../data/landingData';
-import { PageMeta } from '../../components/ui';
+import { PageMeta, renderBrandText } from '../../components/ui';
 
 const HOME_JSON_LD = {
   '@context': 'https://schema.org',
   '@type': 'EducationalOrganization',
-  name: 'EDUVERSE',
+  name: 'Aspire Scholar',
   description:
     'HSC, Medical, Engineering, and University admission coaching and digital learning ecosystem in Bangladesh.',
   slogan: 'Your Future. Your Campus.',
@@ -215,7 +215,7 @@ export function HomePage() {
                       {pickText(LANDING_HERO.photoPlaceholder.badge, language)}
                     </p>
                     <p className="mt-1.5 text-sm font-semibold text-slate-800 dark:text-slate-100 font-display">
-                      {pickText(LANDING_HERO.photoPlaceholder.title, language)}
+                      {renderBrandText(pickText(LANDING_HERO.photoPlaceholder.title, language))}
                     </p>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                       {pickText(LANDING_HERO.photoPlaceholder.hint, language)}
@@ -519,7 +519,7 @@ export function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-display text-balance">
-              {pickText(LANDING_WHY_US_COPY.heading, language)}
+              {renderBrandText(pickText(LANDING_WHY_US_COPY.heading, language))}
             </h2>
             <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-slate-300">
               {pickText(LANDING_WHY_US_COPY.subtitle, language)}
@@ -729,7 +729,7 @@ export function HomePage() {
                     className="w-full flex items-center justify-between gap-4 text-left cursor-pointer min-h-[40px]"
                   >
                     <span className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white font-display">
-                      {pickText(faq.question, language)}
+                      {renderBrandText(pickText(faq.question, language))}
                     </span>
                     <ChevronDown
                       className={`w-4 h-4 text-[#176B9A] dark:text-[#20B8C5] shrink-0 transition-transform duration-200 ${
@@ -739,7 +739,7 @@ export function HomePage() {
                   </button>
                   {isOpen && (
                     <p className="mt-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {pickText(faq.answer, language)}
+                      {renderBrandText(pickText(faq.answer, language))}
                     </p>
                   )}
                 </div>

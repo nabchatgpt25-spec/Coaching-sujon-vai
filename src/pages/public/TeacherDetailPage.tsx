@@ -19,7 +19,7 @@ export function TeacherDetailPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16">
         <PageMeta
-          title={isBn ? 'শিক্ষক পাওয়া যায়নি — EDUVERSE' : 'Teacher Not Found — EDUVERSE'}
+          title={isBn ? 'শিক্ষক পাওয়া যায়নি — Aspire Scholar' : 'Teacher Not Found — Aspire Scholar'}
           description={
             isBn
               ? 'অনুরোধকৃত শিক্ষকের প্রোফাইল পাওয়া যায়নি।'
@@ -73,7 +73,7 @@ export function TeacherDetailPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
       <PageMeta
-        title={`${displayName} — EDUVERSE`}
+        title={`${displayName} — Aspire Scholar`}
         description={displayBio}
       />
 

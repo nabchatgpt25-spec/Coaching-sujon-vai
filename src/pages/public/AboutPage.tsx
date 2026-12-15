@@ -30,20 +30,20 @@ export function AboutPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-14">
       <PageMeta
-        title="About EDUVERSE — Mission, Vision & Digital Learning Philosophy"
-        description="Learn about EDUVERSE's mission to deliver structured Medical, Engineering, University, and HSC preparation across Bangladesh."
+        title="About Aspire Scholar — Mission, Vision & Digital Learning Philosophy"
+        description="Learn about Aspire Scholar's mission to deliver structured Medical, Engineering, University, and HSC preparation across Bangladesh."
       />
 
       {/* Mission Hero */}
       <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#172235] p-8 sm:p-12">
         <p className="text-xs font-semibold text-[#176B9A] dark:text-[#20B8C5]">
-          About EDUVERSE · Your Future. Your Campus.
+          About <span className="text-[#F5B52E]">Aspire Scholar</span> · Your Future. Your Campus.
         </p>
         <h1 className="mt-2 mx-auto text-center text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white max-w-3xl text-balance font-display">
           Building a Complete Digital Learning Ecosystem for Bangladesh.
         </h1>
         <p className="mt-4 text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-          EDUVERSE is designed around a straightforward idea: ambitious HSC and admission candidates across Bangladesh deserve structured instruction, realistic exam simulation, and clear academic feedback—regardless of where they live.
+          <span className="text-[#F5B52E]">Aspire Scholar</span> is designed around a straightforward idea: ambitious HSC and admission candidates across Bangladesh deserve structured instruction, realistic exam simulation, and clear academic feedback—regardless of where they live.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
@@ -73,7 +73,7 @@ export function AboutPage() {
             For decades, specialized Medical, Engineering, and University admission coaching has been concentrated in major urban hubs. Students outside metro areas often face fragmented notes, uneven test quality, and high relocation costs.
           </p>
           <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            EDUVERSE connects structured courses, bilingual subject clarity, interactive testing, and personalized study planning in a single scalable workspace engineered to support thousands of learners simultaneously.
+            <span className="text-[#F5B52E]">Aspire Scholar</span> connects structured courses, bilingual subject clarity, interactive testing, and personalized study planning in a single scalable workspace engineered to support thousands of learners simultaneously.
           </p>
         </div>
 

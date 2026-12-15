@@ -2,6 +2,20 @@ import React, { useState } from 'react';
 import { BookOpen, CheckCircle2, Info, AlertTriangle, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
+export function renderBrandText(text: string): React.ReactNode {
+  const parts = text.split(/(Aspire Scholar)/g);
+  if (parts.length === 1) return text;
+  return parts.map((part, idx) =>
+    part === 'Aspire Scholar' ? (
+      <span key={idx} className="text-[#F5B52E]">
+        {part}
+      </span>
+    ) : (
+      part
+    )
+  );
+}
+
 export function MediaFrame({
   src,
   alt,

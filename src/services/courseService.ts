@@ -425,7 +425,7 @@ export async function importStarterCatalogToFirestore(): Promise<void> {
       descriptionBn:
         '[Firestore ডেমো ক্যাটালগ] এনসিটিবি মূল বইভিত্তিক জীববিজ্ঞান, রসায়ন ও পদার্থ ক্লাস, ১০০ নম্বরের টাইমড মডেল টেস্ট ও অধ্যায়ভিত্তিক নোট।',
       batchCode: 'DEMO-MED-26',
-      instructorName: 'EDUVERSE Sample Faculty',
+      instructorName: 'Aspire Scholar Sample Faculty',
       isPublished: true,
       isDemoSample: true,
     },
@@ -440,7 +440,7 @@ export async function importStarterCatalogToFirestore(): Promise<void> {
       descriptionBn:
         '[Firestore ডেমো ক্যাটালগ] বুয়েট, কুয়েট, রুয়েট ও চুয়েটের জন্য পদার্থ, উচ্চতর গণিত ও রসায়নের গভীর লিখিত ও এমসিকিউ প্রস্তুতি।',
       batchCode: 'DEMO-ENG-26',
-      instructorName: 'EDUVERSE Sample Faculty',
+      instructorName: 'Aspire Scholar Sample Faculty',
       isPublished: true,
       isDemoSample: true,
     },
@@ -455,7 +455,7 @@ export async function importStarterCatalogToFirestore(): Promise<void> {
       descriptionBn:
         '[Firestore ডেমো ক্যাটালগ] ক্যালকুলেটর ছাড়া দ্রুত গাণিতিক সমাধান, এমসিকিউ ও লিখিত অনুশীলন এবং বাংলা-ইংরেজি মডিউল।',
       batchCode: 'DEMO-UNI-26',
-      instructorName: 'EDUVERSE Sample Faculty',
+      instructorName: 'Aspire Scholar Sample Faculty',
       isPublished: true,
       isDemoSample: true,
     },
@@ -470,7 +470,7 @@ export async function importStarterCatalogToFirestore(): Promise<void> {
       descriptionBn:
         '[Firestore ডেমো ক্যাটালগ] এইচএসসি ১ম ও ২য় পত্র পদার্থ, রসায়ন, জীববিজ্ঞান ও উচ্চতর গণিতের সম্পূর্ণ সৃজনশীল ও এমসিকিউ প্রস্তুতি।',
       batchCode: 'DEMO-HSC-26',
-      instructorName: 'EDUVERSE Sample Faculty',
+      instructorName: 'Aspire Scholar Sample Faculty',
       isPublished: true,
       isDemoSample: true,
     },

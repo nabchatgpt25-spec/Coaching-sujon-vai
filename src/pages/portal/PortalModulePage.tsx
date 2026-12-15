@@ -295,7 +295,9 @@ export function PortalModulePage({ kind }: { kind: ModuleKind }) {
       <div className="flex items-center gap-4 text-xs text-slate-500 pt-2">
         <span className="inline-flex items-center gap-1.5">
           {kind === 'live-classes' ? <Video className="w-3.5 h-3.5" /> : kind === 'achievements' ? <Award className="w-3.5 h-3.5" /> : kind === 'notifications' ? <Bell className="w-3.5 h-3.5" /> : <BookOpen className="w-3.5 h-3.5" />}
-          <span>Preserves consistent EDUVERSE layout & navigation state</span>
+          <span>
+            Preserves consistent <span className="text-[#F5B52E]">Aspire Scholar</span> layout &amp; navigation state
+          </span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />

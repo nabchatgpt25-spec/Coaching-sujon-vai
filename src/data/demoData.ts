@@ -490,7 +490,7 @@ export const DEMO_TESTIMONIALS: DemoTestimonialItem[] = [
 export const FAQ_ITEMS = [
   {
     q: 'How do courses work?',
-    a: 'Every EDUVERSE program is organized into a structured Course → Subject → Chapter → Module → Lesson pathway. Each module pairs concept lessons with downloadable notes and chapter quizzes so you always know what to study next.',
+    a: 'Every Aspire Scholar program is organized into a structured Course → Subject → Chapter → Module → Lesson pathway. Each module pairs concept lessons with downloadable notes and chapter quizzes so you always know what to study next.',
   },
   {
     q: 'Are recorded classes available?',
@@ -502,7 +502,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Can students access lessons from mobile?',
-    a: 'Yes. EDUVERSE is designed as a responsive web platform with a dedicated mobile dashboard and touch-friendly navigation so students can watch lessons, revise notes, and take practice tests from phones or tablets.',
+    a: 'Yes. Aspire Scholar is designed as a responsive web platform with a dedicated mobile dashboard and touch-friendly navigation so students can watch lessons, revise notes, and take practice tests from phones or tablets.',
   },
   {
     q: 'How does the AI learning assistant help?',

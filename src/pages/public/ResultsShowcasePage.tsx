@@ -25,8 +25,8 @@ export function ResultsShowcasePage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <PageMeta
-        title="Results & Achievements Showcase — EDUVERSE"
-        description="Explore EDUVERSE's sample results showcase and verification framework for upcoming Medical, Engineering, University, and HSC cohorts."
+        title="Results & Achievements Showcase — Aspire Scholar"
+        description="Explore Aspire Scholar's sample results showcase and verification framework for upcoming Medical, Engineering, University, and HSC cohorts."
       />
 
       <div className="max-w-3xl">
@@ -37,7 +37,7 @@ export function ResultsShowcasePage() {
           Results & Achievements Showcase
         </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-          To preserve complete academic integrity, EDUVERSE never fabricates merit positions or student placements. Below is the structured showcase layout reserved for admin-verified cohort outcomes.
+          To preserve complete academic integrity, <span className="text-[#F5B52E]">Aspire Scholar</span> never fabricates merit positions or student placements. Below is the structured showcase layout reserved for admin-verified cohort outcomes.
         </p>
       </div>
 

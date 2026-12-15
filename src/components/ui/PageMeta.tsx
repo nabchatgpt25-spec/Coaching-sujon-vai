@@ -23,7 +23,7 @@ export function PageMeta({ title, description, jsonLd }: PageMetaProps) {
     setMetaTag('property', 'og:title', title);
     setMetaTag('property', 'og:description', description);
     setMetaTag('property', 'og:type', 'website');
-    setMetaTag('property', 'og:site_name', 'EDUVERSE');
+    setMetaTag('property', 'og:site_name', 'Aspire Scholar');
     setMetaTag('name', 'twitter:card', 'summary_large_image');
     setMetaTag('name', 'twitter:title', title);
     setMetaTag('name', 'twitter:description', description);

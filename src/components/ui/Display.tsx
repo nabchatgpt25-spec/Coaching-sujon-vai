@@ -236,7 +236,7 @@ export function SectionHeader({
 }
 
 export interface BreadcrumbItem {
-  label: string;
+  label: React.ReactNode;
   to?: string;
 }
 
@@ -246,7 +246,7 @@ export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
       {items.map((item, idx) => {
         const isLast = idx === items.length - 1;
         return (
-          <React.Fragment key={`${item.label}-${idx}`}>
+          <React.Fragment key={idx}>
             {idx > 0 && <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
             {item.to && !isLast ? (
               <Link to={item.to} className="hover:text-slate-900 dark:hover:text-white truncate">

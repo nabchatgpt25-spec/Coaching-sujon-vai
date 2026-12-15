@@ -192,17 +192,25 @@ export function LoginPage() {
   return (
     <div className="max-w-md mx-auto px-4 py-10 sm:py-16">
       <PageMeta
-        title={isBn ? 'লগইন | EDUVERSE' : 'Login | EDUVERSE'}
+        title={isBn ? 'লগইন | Aspire Scholar' : 'Login | Aspire Scholar'}
         description={
           isBn
-            ? 'EDUVERSE ড্যাশবোর্ডে প্রবেশ করতে আপনার ইমেইল অথবা Google অ্যাকাউন্ট দিয়ে লগইন করুন।'
-            : 'Sign in with email or Google to access your EDUVERSE dashboard.'
+            ? 'Aspire Scholar ড্যাশবোর্ডে প্রবেশ করতে আপনার ইমেইল অথবা Google অ্যাকাউন্ট দিয়ে লগইন করুন।'
+            : 'Sign in with email or Google to access your Aspire Scholar dashboard.'
         }
       />
 
       <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#131F35] p-5 sm:p-7 shadow-xl">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white font-display">
-          {isBn ? 'EDUVERSE-এ লগইন করুন' : 'Sign in to EDUVERSE'}
+          {isBn ? (
+            <>
+              <span className="text-[#F5B52E]">Aspire Scholar</span>-এ লগইন করুন
+            </>
+          ) : (
+            <>
+              Sign in to <span className="text-[#F5B52E]">Aspire Scholar</span>
+            </>
+          )}
         </h1>
         <p className="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
           {isBn
@@ -353,7 +361,15 @@ export function LoginPage() {
         )}
 
         <p className="mt-6 pt-5 border-t border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-400 text-center">
-          {isBn ? 'EDUVERSE-এ নতুন?' : 'New to EDUVERSE?'}{' '}
+          {isBn ? (
+            <>
+              <span className="text-[#F5B52E]">Aspire Scholar</span>-এ নতুন?
+            </>
+          ) : (
+            <>
+              New to <span className="text-[#F5B52E]">Aspire Scholar</span>?
+            </>
+          )}{' '}
           <Link to="/register" className="text-[#176B9A] dark:text-[#20B8C5] font-semibold hover:underline">
             {isBn ? 'নতুন অ্যাকাউন্ট খুলুন' : 'Create an account'}
           </Link>
@@ -439,11 +455,11 @@ export function RegisterPage() {
   return (
     <div className="max-w-md mx-auto px-4 py-10 sm:py-14">
       <PageMeta
-        title={isBn ? 'সাইন আপ | EDUVERSE' : 'Sign Up | EDUVERSE'}
+        title={isBn ? 'সাইন আপ | Aspire Scholar' : 'Sign Up | Aspire Scholar'}
         description={
           isBn
-            ? 'EDUVERSE-এ নতুন স্টুডেন্ট অ্যাকাউন্ট তৈরি করুন।'
-            : 'Create your EDUVERSE student account with email or Google.'
+            ? 'Aspire Scholar-এ নতুন স্টুডেন্ট অ্যাকাউন্ট তৈরি করুন।'
+            : 'Create your Aspire Scholar student account with email or Google.'
         }
       />
 
