@@ -20,11 +20,49 @@ import { SegmentedTabs, renderBrandText } from '../../components/ui/Primitives';
 type AiMode = 'tutor' | 'mcq' | 'quiz' | 'oral';
 type ResponseLang = 'auto' | 'en' | 'bn';
 
+interface TutorRequestPayload {
+  displayStudentText: string;
+  message?: string;
+  activeMode: AiMode;
+  responseLang: ResponseLang;
+  subject: string;
+  mcq?: {
+    question: string;
+    options: string[];
+    selectedOption?: string;
+    correctOption?: string;
+  };
+  historySnapshot?: { sender: 'student' | 'ai'; text: string }[];
+}
+
 interface ChatMessage {
   id: string;
   sender: 'student' | 'ai';
   text: string;
   isError?: boolean;
+  retryPayload?: TutorRequestPayload;
+}
+
+const FRIENDLY_BUSY_ERROR_MSG =
+  'The AI is busy right now, please try again in a moment.\nএআই এই মুহূর্তে ব্যস্ত রয়েছে, অনুগ্রহ করে একটু পর আবার চেষ্টা করুন।';
+
+function formatFriendlyTutorError(rawMessage: string, status?: number): string {
+  const lower = rawMessage.toLowerCase();
+  if (
+    status === 503 ||
+    status === 502 ||
+    status === 504 ||
+    status === 429 ||
+    lower.includes('503') ||
+    lower.includes('overloaded') ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    rawMessage.trim().startsWith('{') ||
+    rawMessage.trim().startsWith('[')
+  ) {
+    return FRIENDLY_BUSY_ERROR_MSG;
+  }
+  return rawMessage || FRIENDLY_BUSY_ERROR_MSG;
 }
 
 const SUBJECT_OPTIONS = [
@@ -131,41 +169,75 @@ export function AiTutorPage() {
     }
   };
 
-  const sendToBackend = async (payload: {
-    displayStudentText: string;
-    message?: string;
-    activeMode: AiMode;
-    mcq?: {
-      question: string;
-      options: string[];
-      selectedOption?: string;
-      correctOption?: string;
-    };
-  }) => {
+  const sendToBackend = async (
+    payload: {
+      displayStudentText: string;
+      message?: string;
+      activeMode: AiMode;
+      responseLang?: ResponseLang;
+      subject?: string;
+      mcq?: {
+        question: string;
+        options: string[];
+        selectedOption?: string;
+        correctOption?: string;
+      };
+      historySnapshot?: { sender: 'student' | 'ai'; text: string }[];
+    },
+    retryTargetAiId?: string
+  ) => {
     if (isStreaming) return;
 
-    const studentMsg: ChatMessage = {
-      id: `u_${Date.now()}`,
-      sender: 'student',
-      text: payload.displayStudentText,
-    };
-    const aiMsgId = `a_${Date.now() + 1}`;
-    const placeholderAiMsg: ChatMessage = {
-      id: aiMsgId,
-      sender: 'ai',
-      text: '',
+    const effectiveLang = payload.responseLang ?? responseLang;
+    const effectiveSubject = payload.subject ?? subject;
+    const historySnapshot =
+      payload.historySnapshot ??
+      messages
+        .filter((m) => !m.isError && m.id !== 'msg_welcome' && m.text.trim().length > 0)
+        .slice(-8)
+        .map((m) => ({ sender: m.sender, text: m.text }));
+
+    const savedRetryPayload: TutorRequestPayload = {
+      displayStudentText: payload.displayStudentText,
+      message: payload.message,
+      activeMode: payload.activeMode,
+      responseLang: effectiveLang,
+      subject: effectiveSubject,
+      mcq: payload.mcq,
+      historySnapshot,
     };
 
-    const historySnapshot = messages
-      .filter((m) => !m.isError && m.id !== 'msg_welcome' && m.text.trim().length > 0)
-      .slice(-8)
-      .map((m) => ({ sender: m.sender, text: m.text }));
+    const aiMsgId = retryTargetAiId ?? `a_${Date.now() + 1}`;
 
-    setMessages((prev) => [...prev, studentMsg, placeholderAiMsg]);
+    if (retryTargetAiId) {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === retryTargetAiId
+            ? { ...m, text: '', isError: false, retryPayload: savedRetryPayload }
+            : m
+        )
+      );
+    } else {
+      const studentMsg: ChatMessage = {
+        id: `u_${Date.now()}`,
+        sender: 'student',
+        text: payload.displayStudentText,
+      };
+      const placeholderAiMsg: ChatMessage = {
+        id: aiMsgId,
+        sender: 'ai',
+        text: '',
+        retryPayload: savedRetryPayload,
+      };
+      setMessages((prev) => [...prev, studentMsg, placeholderAiMsg]);
+    }
+
     setIsStreaming(true);
 
     const controller = new AbortController();
     abortRef.current = controller;
+
+    let lastHttpStatus: number | undefined;
 
     try {
       const response = await fetch('/api/ai/tutor/stream', {
@@ -175,13 +247,15 @@ export function AiTutorPage() {
         body: JSON.stringify({
           message: payload.message ?? payload.displayStudentText,
           mode: payload.activeMode,
-          language: responseLang,
-          subject,
+          language: effectiveLang,
+          subject: effectiveSubject,
           track: user?.targetTrack ?? 'engineering',
           history: historySnapshot,
           mcq: payload.mcq,
         }),
       });
+
+      lastHttpStatus = response.status;
 
       if (!response.ok) {
         let errorMsg = `Request failed (${response.status})`;
@@ -191,11 +265,11 @@ export function AiTutorPage() {
         } catch {
           // ignore JSON parse failure on non-JSON error
         }
-        throw new Error(errorMsg);
+        throw new Error(formatFriendlyTutorError(errorMsg, response.status));
       }
 
       if (!response.body) {
-        throw new Error('Streaming response body unavailable.');
+        throw new Error(FRIENDLY_BUSY_ERROR_MSG);
       }
 
       const reader = response.body.getReader();
@@ -219,7 +293,7 @@ export function AiTutorPage() {
 
           const parsed = JSON.parse(jsonStr) as { delta?: string; done?: boolean; error?: string };
           if (parsed.error) {
-            throw new Error(parsed.error);
+            throw new Error(formatFriendlyTutorError(parsed.error));
           }
           if (parsed.delta) {
             accumulated += parsed.delta;
@@ -231,31 +305,47 @@ export function AiTutorPage() {
       }
 
       if (!accumulated.trim()) {
-        throw new Error('The AI service returned an empty response. Please try again.');
+        throw new Error(FRIENDLY_BUSY_ERROR_MSG);
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         setMessages((prev) =>
-          prev
-            .map((m) =>
-              m.id === aiMsgId
-                ? { ...m, text: m.text.trim() ? `${m.text}\n\n[Generation stopped]` : '[Generation stopped]' }
-                : m
-            )
-        );
-      } else {
-        const message = err instanceof Error ? err.message : 'Unable to reach AI Tutor service.';
-        setMessages((prev) =>
           prev.map((m) =>
-            m.id === aiMsgId ? { ...m, text: message, isError: true } : m
+            m.id === aiMsgId
+              ? {
+                  ...m,
+                  text: m.text.trim() ? `${m.text}\n\n[Generation stopped]` : '[Generation stopped]',
+                  isError: true,
+                  retryPayload: savedRetryPayload,
+                }
+              : m
           )
         );
-        pushToast(message, 'warning');
+      } else {
+        const rawMsg = err instanceof Error ? err.message : FRIENDLY_BUSY_ERROR_MSG;
+        const friendlyMsg = formatFriendlyTutorError(rawMsg, lastHttpStatus);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === aiMsgId
+              ? { ...m, text: friendlyMsg, isError: true, retryPayload: savedRetryPayload }
+              : m
+          )
+        );
+        pushToast(
+          language === 'bn'
+            ? 'এআই এই মুহূর্তে ব্যস্ত রয়েছে, আবার চেষ্টা করুন।'
+            : 'The AI is busy right now, please try again.',
+          'warning'
+        );
       }
     } finally {
       abortRef.current = null;
       setIsStreaming(false);
     }
+  };
+
+  const handleRetry = (aiMsgId: string, retryPayload: TutorRequestPayload) => {
+    void sendToBackend(retryPayload, aiMsgId);
   };
 
   const handleSendChat = (textToSend?: string) => {
@@ -495,11 +585,25 @@ export function AiTutorPage() {
                   {m.isError && (
                     <div className="flex items-center gap-1.5 text-xs font-semibold mb-1">
                       <AlertCircle className="w-3.5 h-3.5" />
-                      <span>AI Service Error</span>
+                      <span>{language === 'bn' ? 'এআই সেবা ব্যস্ত / ত্রুটি' : 'AI Service Busy'}</span>
                     </div>
                   )}
                   {m.text ? renderBrandText(m.text) : isStreaming ? 'Thinking...' : ''}
                 </div>
+
+                {m.sender === 'ai' && m.isError && m.retryPayload && (
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isStreaming}
+                      onClick={() => handleRetry(m.id, m.retryPayload!)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>{language === 'bn' ? 'আবার চেষ্টা করুন (Retry)' : 'Retry'}</span>
+                    </button>
+                  </div>
+                )}
 
                 {m.sender === 'ai' && m.text && !m.isError && m.id !== 'msg_welcome' && (
                   <div className="mt-1.5 flex items-center gap-3">

@@ -10,7 +10,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const MODEL_NAME = 'gemini-4-hydrogen';
+const PRIMARY_MODEL = 'gemini-4-hydrogen';
+const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+const RETRY_DELAYS_MS = [1000, 2000, 4000];
+const BUSY_FRIENDLY_MESSAGE =
+  'The AI is busy right now, please try again in a moment.\nএআই এই মুহূর্তে ব্যস্ত রয়েছে, অনুগ্রহ করে একটু পর আবার চেষ্টা করুন।';
 
 type AiMode = 'tutor' | 'mcq' | 'quiz' | 'oral';
 type ResponseLang = 'auto' | 'en' | 'bn';
@@ -130,53 +134,128 @@ function formatUserPrompt(body: TutorRequestBody): string {
   return (body.message ?? '').trim();
 }
 
-function mapGeminiError(err: unknown): { status: number; message: string } {
-  const raw = err instanceof Error ? err.message : 'Failed to communicate with Gemini API.';
-  const statusFromErr =
+function extractStatusAndMessage(err: unknown): { status: number | undefined; message: string } {
+  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  const status =
     typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status?: unknown }).status === 'number'
-      ? ((err as { status: number }).status)
-      : 500;
+      ? (err as { status: number }).status
+      : undefined;
+  return { status, message };
+}
+
+function isOverloadedOrTransientError(err: unknown): boolean {
+  const { status, message } = extractStatusAndMessage(err);
+  const lower = message.toLowerCase();
+  return (
+    status === 503 ||
+    status === 502 ||
+    status === 504 ||
+    lower.includes('503') ||
+    lower.includes('overloaded') ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    lower.includes('econnreset') ||
+    lower.includes('etimedout') ||
+    lower.includes('socket hang up')
+  );
+}
+
+function mapGeminiError(err: unknown): { status: number; code?: string; message: string } {
+  const { status: statusFromErr, message: raw } = extractStatusAndMessage(err);
 
   if (raw.includes('MISSING_API_KEY') || raw.includes('GEMINI_API_KEY is not configured')) {
     return {
       status: 500,
+      code: 'MISSING_API_KEY',
       message: 'Gemini API key is not set. Please configure GEMINI_API_KEY in the Settings > Secrets panel.',
     };
   }
   if (raw.includes('PERMISSION_DENIED') || raw.includes('API_KEY_INVALID') || statusFromErr === 403 || statusFromErr === 400) {
     return {
       status: statusFromErr === 403 ? 403 : 400,
+      code: 'AUTH_ERROR',
       message: 'Gemini API authorization failed. Please verify your API key in the Settings > Secrets panel.',
     };
   }
   if (raw.includes('RESOURCE_EXHAUSTED') || statusFromErr === 429) {
     return {
       status: 429,
-      message: 'Gemini API rate limit or quota reached. Please wait a moment and try again.',
+      code: 'RATE_LIMIT',
+      message: BUSY_FRIENDLY_MESSAGE,
+    };
+  }
+  if (isOverloadedOrTransientError(err)) {
+    return {
+      status: 503,
+      code: 'MODEL_OVERLOADED',
+      message: BUSY_FRIENDLY_MESSAGE,
+    };
+  }
+  if (raw.trim().startsWith('{') || raw.trim().startsWith('[')) {
+    return {
+      status: statusFromErr && statusFromErr >= 400 && statusFromErr < 600 ? statusFromErr : 503,
+      code: 'AI_SERVICE_ERROR',
+      message: BUSY_FRIENDLY_MESSAGE,
     };
   }
   return {
-    status: statusFromErr >= 400 && statusFromErr < 600 ? statusFromErr : 500,
-    message: raw,
+    status: statusFromErr && statusFromErr >= 400 && statusFromErr < 600 ? statusFromErr : 500,
+    message: raw || BUSY_FRIENDLY_MESSAGE,
   };
 }
 
-async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+async function withModelRetryAndFallback<T>(
+  runForModel: (model: string) => Promise<T>,
+  signal?: AbortSignal
+): Promise<{ result: T; modelUsed: string }> {
   let lastError: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+
+  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
+    if (signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError');
+    }
     try {
-      return await fn();
+      const result = await runForModel(PRIMARY_MODEL);
+      return { result, modelUsed: PRIMARY_MODEL };
     } catch (err) {
       lastError = err;
-      const msg = err instanceof Error ? err.message : '';
-      const isTransient = msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('ECONNRESET');
-      if (!isTransient || attempt >= maxAttempts) {
+      if (signal?.aborted || !isOverloadedOrTransientError(err)) {
         throw err;
       }
-      await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+      if (attempt < RETRY_DELAYS_MS.length) {
+        await sleep(RETRY_DELAYS_MS[attempt], signal);
+      }
     }
   }
-  throw lastError;
+
+  if (signal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError');
+  }
+
+  try {
+    const result = await runForModel(FALLBACK_MODEL);
+    return { result, modelUsed: FALLBACK_MODEL };
+  } catch (fallbackErr) {
+    throw fallbackErr ?? lastError;
+  }
 }
 
 async function startServer() {
@@ -184,7 +263,7 @@ async function startServer() {
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, model: MODEL_NAME });
+    res.json({ ok: true, model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL });
   });
 
   // Streaming SSE endpoint for real-time AI Tutor & MCQ Explanations
@@ -207,6 +286,11 @@ async function startServer() {
       return;
     }
 
+    const abortController = new AbortController();
+    req.on('close', () => {
+      abortController.abort();
+    });
+
     try {
       const ai = getAiClient();
       const systemInstruction = buildSystemInstruction({ mode, language, subject, track });
@@ -221,48 +305,74 @@ async function startServer() {
             }))
         : [];
 
-      const chat = ai.chats.create({
-        model: MODEL_NAME,
-        history: recentHistory,
-        config: {
-          systemInstruction,
-          thinkingConfig: {
-            thinkingLevel: ThinkingLevel.LOW,
+      const { result: primed } = await withModelRetryAndFallback(async (modelName) => {
+        const chat = ai.chats.create({
+          model: modelName,
+          history: recentHistory,
+          config: {
+            systemInstruction,
+            ...(modelName === PRIMARY_MODEL
+              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+              : {}),
           },
-        },
-      });
+        });
 
-      const streamResponse = await withRetry(() => chat.sendMessageStream({ message: userPrompt }));
+        const streamResponse = await chat.sendMessageStream({ message: userPrompt });
+        const iterator = streamResponse[Symbol.asyncIterator]();
+
+        let firstText = '';
+        while (!abortController.signal.aborted) {
+          const step = await iterator.next();
+          if (step.done) break;
+          const c = step.value as GenerateContentResponse;
+          const delta = c.text ?? '';
+          if (delta) {
+            firstText = delta;
+            break;
+          }
+        }
+        return { firstText, iterator };
+      }, abortController.signal);
+
+      if (abortController.signal.aborted) {
+        return;
+      }
 
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache, no-transform');
       res.setHeader('Connection', 'keep-alive');
       res.flushHeaders?.();
 
-      let closed = false;
-      req.on('close', () => {
-        closed = true;
-      });
+      if (primed.firstText) {
+        res.write(`data: ${JSON.stringify({ delta: primed.firstText })}\n\n`);
+      }
 
-      for await (const chunk of streamResponse) {
-        if (closed) break;
-        const c = chunk as GenerateContentResponse;
+      while (!abortController.signal.aborted) {
+        const step = await primed.iterator.next();
+        if (step.done) break;
+        const c = step.value as GenerateContentResponse;
         const delta = c.text ?? '';
         if (delta) {
           res.write(`data: ${JSON.stringify({ delta })}\n\n`);
         }
       }
 
-      if (!closed) {
+      if (!abortController.signal.aborted) {
         res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
         res.end();
       }
     } catch (err) {
+      if (abortController.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
+        if (!res.headersSent) {
+          res.end();
+        }
+        return;
+      }
       const mapped = mapGeminiError(err);
       if (!res.headersSent) {
-        res.status(mapped.status).json({ error: mapped.message });
+        res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
       } else {
-        res.write(`data: ${JSON.stringify({ error: mapped.message })}\n\n`);
+        res.write(`data: ${JSON.stringify({ error: mapped.message, code: mapped.code })}\n\n`);
         res.end();
       }
     }
@@ -284,26 +394,34 @@ async function startServer() {
       return;
     }
 
+    const abortController = new AbortController();
+    req.on('close', () => {
+      abortController.abort();
+    });
+
     try {
       const ai = getAiClient();
       const systemInstruction = buildSystemInstruction({ mode, language, subject, track });
-      const response: GenerateContentResponse = await withRetry(() =>
-        ai.models.generateContent({
-          model: MODEL_NAME,
-          contents: userPrompt,
-          config: {
-            systemInstruction,
-            thinkingConfig: {
-              thinkingLevel: ThinkingLevel.LOW,
+      const { result: response } = await withModelRetryAndFallback(
+        (modelName) =>
+          ai.models.generateContent({
+            model: modelName,
+            contents: userPrompt,
+            config: {
+              systemInstruction,
+              ...(modelName === PRIMARY_MODEL
+                ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+                : {}),
             },
-          },
-        })
+          }),
+        abortController.signal
       );
 
       res.json({ text: response.text ?? '' });
     } catch (err) {
+      if (abortController.signal.aborted) return;
       const mapped = mapGeminiError(err);
-      res.status(mapped.status).json({ error: mapped.message });
+      res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
     }
   });
 
